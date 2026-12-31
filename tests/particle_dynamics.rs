@@ -217,7 +217,7 @@ fn per_particle_connection_limit_is_enforced() {
     }
     assert_eq!(u.connect(0, 99, 0.1), Err(ParticleError::InvalidConnection));
     assert_eq!(
-        u.connect(0, 17, 0.1),
+        u.connect(0, dyno_box::MAX_CONNECTIONS_PER_PARTICLE as u64 + 1, 0.1),
         Err(ParticleError::ConnectionCapacityReached)
     );
 }
