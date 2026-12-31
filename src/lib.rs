@@ -8,6 +8,7 @@ use std::error::Error;
 use std::fmt;
 
 mod field;
+pub mod generation;
 mod living;
 mod learning;
 mod particle;
@@ -15,6 +16,7 @@ mod pattern;
 pub mod reasoning;
 mod self_org;
 
+pub use generation::{generate_html_app, generate_obj_heightfield, render_gif, render_image, render_wav, AudioSpec, GeneratedImage, GenerationError, MAX_AUDIO_DURATION_MS, MAX_AUDIO_SAMPLE_RATE, MAX_IMAGE_EDGE, MAX_IMAGE_PIXELS, MAX_MESH_SEGMENTS, MAX_VIDEO_EDGE, MAX_VIDEO_FRAMES};
 pub use field::{
     FieldConfig, FieldError, FieldSample, MultiFieldSample, NumericField, MAX_FIELD_FREQUENCY,
     MAX_FIELD_OCTAVES,
