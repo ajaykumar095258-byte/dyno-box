@@ -31,47 +31,6 @@ pub fn lattice_neighbours(core: &NumericCore, address: u64) -> Result<Vec<u64>, 
     }
     Ok(neighbours)
 
-    #[test]
-    fn lattice_neighbourhood_has_26_interior_and_7_corner_neighbours() {
-        let core = NumericCore::new(3);
-        let center = core.coordinate_to_address(crate::LatticeCoordinate { x: 10, y: 10, z: 10 }).unwrap();
-        let corner = 0;
-        assert_eq!(lattice_neighbours(&core, center).unwrap().len(), 26);
-        assert_eq!(lattice_neighbours(&core, corner).unwrap().len(), 7);
-    }
-    #[test]
-    fn active_neighbour_links_are_created_without_activating_new_particles() {
-        let core = NumericCore::new(3);
-        let center = core.coordinate_to_address(crate::LatticeCoordinate { x: 10, y: 10, z: 10 }).unwrap();
-        let neighbours = lattice_neighbours(&core, center).unwrap();
-        let mut universe = ParticleUniverse::new(core);
-        universe.activate(center).unwrap();
-        for address in neighbours.iter().take(5) { universe.activate(*address).unwrap(); }
-        assert_eq!(connect_active_lattice_neighbours(&mut universe, &core, center, 0.25).unwrap(), 5);
-        assert_eq!(universe.connections(center).len(), 5);
-        assert_eq!(universe.active_count(), 6);
-    }
-    #[test]
-    fn archive_round_trip_handles_multiple_addresses_out_of_address_order() {
-        let mut universe = ParticleUniverse::new(NumericCore::new(8));
-        universe.activate(900).unwrap();
-        universe.activate(2).unwrap();
-        let mut memory = UniverseMemory::new(10).unwrap();
-        memory.remember(universe.get(900).unwrap()).unwrap();
-        memory.remember(universe.get(2).unwrap()).unwrap();
-        memory.remember(universe.get(900).unwrap()).unwrap();
-        let packed = memory.encode_compressed().unwrap();
-        let restored = UniverseMemory::decode_compressed(&packed, 100_000).unwrap();
-        assert_eq!(restored.history(900).count(), 2);
-        assert_eq!(restored.history(2).count(), 1);
-    }
-    #[test]
-    fn compression_handles_literal_blocks_over_128_bytes() {
-        let data: Vec<u8> = (0..=255).cycle().take(700).collect();
-        let packed = compress_bytes(&data);
-        assert_eq!(decompress_bytes(&packed, 1000).unwrap(), data);
-    }
-
 }
 
 /// Connects the target to already-active lattice neighbours only.
@@ -489,4 +448,44 @@ mod tests {
         raw.push(0);
         assert_eq!(UniverseMemory::decode_compressed(&compress_bytes(&raw), 1000), Err(LivingError::CorruptArchive));
     }
+    #[test]
+    fn lattice_neighbourhood_has_26_interior_and_7_corner_neighbours() {
+        let core = NumericCore::new(3);
+        let center = core.coordinate_to_address(crate::LatticeCoordinate { x: 10, y: 10, z: 10 }).unwrap();
+        assert_eq!(lattice_neighbours(&core, center).unwrap().len(), 26);
+        assert_eq!(lattice_neighbours(&core, 0).unwrap().len(), 7);
+    }
+    #[test]
+    fn active_neighbour_links_are_created_without_activating_new_particles() {
+        let core = NumericCore::new(3);
+        let center = core.coordinate_to_address(crate::LatticeCoordinate { x: 10, y: 10, z: 10 }).unwrap();
+        let neighbours = lattice_neighbours(&core, center).unwrap();
+        let mut universe = ParticleUniverse::new(core);
+        universe.activate(center).unwrap();
+        for address in neighbours.iter().take(5) { universe.activate(*address).unwrap(); }
+        assert_eq!(connect_active_lattice_neighbours(&mut universe, &core, center, 0.25).unwrap(), 5);
+        assert_eq!(universe.connections(center).len(), 5);
+        assert_eq!(universe.active_count(), 6);
+    }
+    #[test]
+    fn archive_round_trip_handles_multiple_addresses_out_of_address_order() {
+        let mut universe = ParticleUniverse::new(NumericCore::new(8));
+        universe.activate(900).unwrap();
+        universe.activate(2).unwrap();
+        let mut memory = UniverseMemory::new(10).unwrap();
+        memory.remember(universe.get(900).unwrap()).unwrap();
+        memory.remember(universe.get(2).unwrap()).unwrap();
+        memory.remember(universe.get(900).unwrap()).unwrap();
+        let packed = memory.encode_compressed().unwrap();
+        let restored = UniverseMemory::decode_compressed(&packed, 100_000).unwrap();
+        assert_eq!(restored.history(900).count(), 2);
+        assert_eq!(restored.history(2).count(), 1);
+    }
+    #[test]
+    fn compression_handles_literal_blocks_over_128_bytes() {
+        let data: Vec<u8> = (0..=255).cycle().take(700).collect();
+        let packed = compress_bytes(&data);
+        assert_eq!(decompress_bytes(&packed, 1000).unwrap(), data);
+    }
+
 }
