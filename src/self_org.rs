@@ -363,7 +363,7 @@ mod tests {
         assert_eq!(report.new_connections, 4);
         assert_eq!(report.adapted_connections, 4);
         assert_eq!(report.final_connections, 4);
-        assert_eq!(audit_universe(&universe).is_valid(), true);
+        assert!(audit_universe(&universe).is_valid());
     }
 
     #[test]
