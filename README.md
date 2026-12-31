@@ -117,3 +117,5 @@ The 100-trillion logical address space is still virtual. Only active particles c
 - Disk save/load is supported with a 500 MiB archive cap, metadata checked before reading, and flush-to-disk on save.
 - Memory record capacity is capped at 1,000,000 records; configured bounds prevent unbounded retention.
 - Storage remains sparse and bounded by configured memory records; the 500 MB whole-application target still requires a separate measured release-size audit.
+
+Part B automated validation includes Rust formatting, Clippy, unit/integration tests, and an optimized release build in GitHub Actions.
