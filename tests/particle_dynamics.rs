@@ -164,3 +164,90 @@ fn identity_and_properties_survive_simulation_steps() {
         Some(NumericValue::Decimal(4.0))
     );
 }
+
+#[test]
+fn connections_are_bidirectional_and_weighted() {
+    let mut u = ParticleUniverse::new(NumericCore::new(12));
+    u.activate(10).unwrap();
+    u.activate(20).unwrap();
+    u.connect(10, 20, 0.75).unwrap();
+    assert_eq!(u.connection_count(), 1);
+    assert_eq!(u.connections(10), vec![(20, 0.75)]);
+    assert_eq!(u.connections(20), vec![(10, 0.75)]);
+}
+#[test]
+fn connections_reject_invalid_duplicate_and_missing_endpoints() {
+    let mut u = ParticleUniverse::new(NumericCore::new(12));
+    u.activate(1).unwrap();
+    u.activate(2).unwrap();
+    assert_eq!(u.connect(1, 1, 0.2), Err(ParticleError::InvalidConnection));
+    assert_eq!(u.connect(1, 3, 0.2), Err(ParticleError::InvalidConnection));
+    assert_eq!(
+        u.connect(1, 2, f64::NAN),
+        Err(ParticleError::InvalidConnection)
+    );
+    assert_eq!(u.connect(1, 2, 1.1), Err(ParticleError::InvalidConnection));
+    u.connect(1, 2, 0.2).unwrap();
+    assert_eq!(
+        u.connect(2, 1, 0.2),
+        Err(ParticleError::DuplicateConnection)
+    );
+}
+#[test]
+fn connection_weights_can_be_updated_and_removed() {
+    let mut u = ParticleUniverse::new(NumericCore::new(12));
+    u.activate(1).unwrap();
+    u.activate(2).unwrap();
+    u.connect(1, 2, 0.2).unwrap();
+    assert_eq!(u.set_connection_weight(2, 1, -0.5), Ok(0.2));
+    assert_eq!(u.connections(1), vec![(2, -0.5)]);
+    assert_eq!(u.disconnect(1, 2), Ok(-0.5));
+    assert_eq!(u.connection_count(), 0);
+    assert_eq!(u.disconnect(1, 2), Err(ParticleError::ConnectionNotFound));
+}
+#[test]
+fn per_particle_connection_limit_is_enforced() {
+    let mut u = ParticleUniverse::new(NumericCore::new(1));
+    u.activate(0).unwrap();
+    for address in 1..=dyno_box::MAX_CONNECTIONS_PER_PARTICLE as u64 + 1 {
+        u.activate(address).unwrap();
+    }
+    for address in 1..=dyno_box::MAX_CONNECTIONS_PER_PARTICLE as u64 {
+        u.connect(0, address, 0.1).unwrap();
+    }
+    assert_eq!(u.connect(0, 99, 0.1), Err(ParticleError::InvalidConnection));
+    assert_eq!(
+        u.connect(0, 17, 0.1),
+        Err(ParticleError::ConnectionCapacityReached)
+    );
+}
+#[test]
+fn deactivation_removes_incident_connections() {
+    let mut u = ParticleUniverse::new(NumericCore::new(1));
+    u.activate(1).unwrap();
+    u.activate(2).unwrap();
+    u.activate(3).unwrap();
+    u.connect(1, 2, 0.3).unwrap();
+    u.connect(1, 3, 0.4).unwrap();
+    u.deactivate(1).unwrap();
+    assert_eq!(u.connection_count(), 0);
+    assert!(u.connections(2).is_empty());
+}
+#[test]
+fn connected_particle_interaction_is_deterministic_and_bounded() {
+    let mut a = ParticleUniverse::new(NumericCore::new(55));
+    let mut b = ParticleUniverse::new(NumericCore::new(55));
+    for u in [&mut a, &mut b] {
+        u.activate(100).unwrap();
+        u.activate(200).unwrap();
+        u.connect(100, 200, 1.0).unwrap();
+    }
+    for _ in 0..100 {
+        a.step(0.01).unwrap();
+        b.step(0.01).unwrap();
+    }
+    assert_eq!(a.get(100), b.get(100));
+    assert_eq!(a.get(200), b.get(200));
+    assert!((0.0..=1.0).contains(&a.get(100).unwrap().value));
+    assert!((0.0..=1.0).contains(&a.get(200).unwrap().value));
+}

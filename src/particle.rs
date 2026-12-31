@@ -5,6 +5,7 @@ pub const DEFAULT_MAX_ACTIVE_PARTICLES: usize = 100_000;
 pub const MAX_TIME_STEP: f64 = 0.1;
 pub const MAX_PARTICLE_PROPERTIES: usize = 32;
 pub const MAX_PROPERTY_KEY_BYTES: usize = 32;
+pub const MAX_CONNECTIONS_PER_PARTICLE: usize = 16;
 const DAMPING: f64 = 0.995;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -85,6 +86,10 @@ pub enum ParticleError {
     AgeOverflow,
     InvalidPropertyKey,
     PropertyCapacityReached,
+    InvalidConnection,
+    DuplicateConnection,
+    ConnectionCapacityReached,
+    ConnectionNotFound,
 }
 impl From<NumericError> for ParticleError {
     fn from(error: NumericError) -> Self {
@@ -106,6 +111,10 @@ impl std::fmt::Display for ParticleError {
                 "property key must be 1-32 lowercase ASCII characters, digits, '.', '_' or '-'"
             ),
             Self::PropertyCapacityReached => write!(f, "particle property capacity reached"),
+            Self::InvalidConnection => write!(f, "connection endpoints or weight are invalid"),
+            Self::DuplicateConnection => write!(f, "connection already exists"),
+            Self::ConnectionCapacityReached => write!(f, "particle connection capacity reached"),
+            Self::ConnectionNotFound => write!(f, "connection does not exist"),
         }
     }
 }
@@ -166,6 +175,7 @@ pub struct ParticleUniverse {
     core: NumericCore,
     config: ParticleUniverseConfig,
     active: BTreeMap<u64, ParticleState>,
+    connections: BTreeMap<(u64, u64), f64>,
 }
 impl ParticleUniverse {
     pub fn new(core: NumericCore) -> Self {
@@ -181,6 +191,7 @@ impl ParticleUniverse {
             core,
             config,
             active: BTreeMap::new(),
+            connections: BTreeMap::new(),
         }
     }
     pub fn active_count(&self) -> usize {
@@ -194,6 +205,80 @@ impl ParticleUniverse {
     }
     pub fn iter(&self) -> impl Iterator<Item = (&u64, &ParticleState)> {
         self.active.iter()
+    }
+    pub fn connection_count(&self) -> usize {
+        self.connections.len()
+    }
+    pub fn connections(&self, address: u64) -> Vec<(u64, f64)> {
+        self.connections
+            .iter()
+            .filter_map(|(&(a, b), &weight)| {
+                if a == address {
+                    Some((b, weight))
+                } else if b == address {
+                    Some((a, weight))
+                } else {
+                    None
+                }
+            })
+            .collect()
+    }
+    pub fn connect(&mut self, first: u64, second: u64, weight: f64) -> Result<(), ParticleError> {
+        if first == second
+            || !weight.is_finite()
+            || !(-1.0..=1.0).contains(&weight)
+            || !self.active.contains_key(&first)
+            || !self.active.contains_key(&second)
+        {
+            return Err(ParticleError::InvalidConnection);
+        }
+        let edge = if first < second {
+            (first, second)
+        } else {
+            (second, first)
+        };
+        if self.connections.contains_key(&edge) {
+            return Err(ParticleError::DuplicateConnection);
+        }
+        if self.connections(first).len() >= MAX_CONNECTIONS_PER_PARTICLE
+            || self.connections(second).len() >= MAX_CONNECTIONS_PER_PARTICLE
+        {
+            return Err(ParticleError::ConnectionCapacityReached);
+        }
+        self.connections.insert(edge, weight);
+        Ok(())
+    }
+    pub fn set_connection_weight(
+        &mut self,
+        first: u64,
+        second: u64,
+        weight: f64,
+    ) -> Result<f64, ParticleError> {
+        if !weight.is_finite() || !(-1.0..=1.0).contains(&weight) {
+            return Err(ParticleError::InvalidConnection);
+        }
+        let edge = if first < second {
+            (first, second)
+        } else {
+            (second, first)
+        };
+        let current = self
+            .connections
+            .get_mut(&edge)
+            .ok_or(ParticleError::ConnectionNotFound)?;
+        let previous = *current;
+        *current = weight;
+        Ok(previous)
+    }
+    pub fn disconnect(&mut self, first: u64, second: u64) -> Result<f64, ParticleError> {
+        let edge = if first < second {
+            (first, second)
+        } else {
+            (second, first)
+        };
+        self.connections
+            .remove(&edge)
+            .ok_or(ParticleError::ConnectionNotFound)
     }
 
     pub fn identity(&self, address: u64) -> Result<ParticleIdentity, ParticleError> {
@@ -271,14 +356,38 @@ impl ParticleUniverse {
             .remove(key))
     }
     pub fn deactivate(&mut self, address: u64) -> Result<ParticleState, ParticleError> {
-        self.active.remove(&address).ok_or(ParticleError::NotActive)
+        let state = self
+            .active
+            .remove(&address)
+            .ok_or(ParticleError::NotActive)?;
+        self.connections
+            .retain(|&(a, b), _| a != address && b != address);
+        Ok(state)
     }
 
     pub fn step(&mut self, delta_time: f64) -> Result<(), ParticleError> {
         if !delta_time.is_finite() || delta_time <= 0.0 || delta_time > MAX_TIME_STEP {
             return Err(ParticleError::InvalidTimeStep);
         }
-        let mut next = self.active.clone();
+        let snapshot = self.active.clone();
+        let mut coupling = BTreeMap::<u64, (f64, usize)>::new();
+        for (&(first, second), &weight) in &self.connections {
+            let first_value = snapshot
+                .get(&first)
+                .ok_or(ParticleError::InvalidConnection)?
+                .value;
+            let second_value = snapshot
+                .get(&second)
+                .ok_or(ParticleError::InvalidConnection)?
+                .value;
+            let first_entry = coupling.entry(first).or_insert((0.0, 0));
+            first_entry.0 += (second_value - first_value) * weight;
+            first_entry.1 += 1;
+            let second_entry = coupling.entry(second).or_insert((0.0, 0));
+            second_entry.0 += (first_value - second_value) * weight;
+            second_entry.1 += 1;
+        }
+        let mut next = snapshot.clone();
         for (address, state) in &mut next {
             let field = self.core.coordinate_vector(*address)?;
             let mut speed_squared = 0.0;
@@ -290,6 +399,10 @@ impl ParticleUniverse {
                 speed_squared += state.velocity[axis] * state.velocity[axis];
             }
             state.energy = 0.5 * speed_squared;
+            if let Some((influence, degree)) = coupling.get(address) {
+                state.value = (state.value + (influence / *degree as f64) * delta_time * 0.05)
+                    .clamp(0.0, 1.0);
+            }
             state.age = state.age.checked_add(1).ok_or(ParticleError::AgeOverflow)?;
             state.validate()?;
         }
