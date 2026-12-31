@@ -289,11 +289,15 @@ pub fn advance_universe_cycle(
 
     let pulse = staged_clock.advance()?;
     let simulated = pulse.due[0];
-    if simulated { staged_universe.step(delta_time)?; }
+    if simulated {
+        staged_universe.step(delta_time)?;
+    }
 
     let organization = if pulse.due[1] {
         Some(self_organize(&mut staged_universe, core, policy)?)
-    } else { None };
+    } else {
+        None
+    };
 
     let mut snapshots_recorded = 0;
     if pulse.due[2] {
@@ -310,7 +314,13 @@ pub fn advance_universe_cycle(
     if let (Some(target), Some(staged)) = (memory, staged_memory) {
         *target = staged;
     }
-    Ok(UniverseCycleReport { pulse, simulated, organization, snapshots_recorded, integrity })
+    Ok(UniverseCycleReport {
+        pulse,
+        simulated,
+        organization,
+        snapshots_recorded,
+        integrity,
+    })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -474,9 +484,10 @@ mod tests {
         let before = universe.get(4).unwrap().clone();
         let mut clock = MultiScaleClock::new([1, 2, 4, 8]).unwrap();
         let policy = SelfOrganizationPolicy::new(0.1, 0.0, 0.0, false, 0.1).unwrap();
-        assert!(advance_universe_cycle(
-            &mut clock, &mut universe, &core, None, f64::NAN, policy,
-        ).is_err());
+        assert!(
+            advance_universe_cycle(&mut clock, &mut universe, &core, None, f64::NAN, policy,)
+                .is_err()
+        );
         assert_eq!(clock.tick(), 0);
         assert_eq!(universe.get(4).unwrap(), &before);
     }
