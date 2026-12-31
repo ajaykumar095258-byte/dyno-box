@@ -66,7 +66,6 @@ pub fn render_native_image(
     }
     let mut report = render_native_image_base(prompt, width * 2, height * 2, seed)?;
     report.image = downsample_2x_linear(&report.image, width, height)?;
-    report.field_samples = report.field_samples.saturating_add(report.field_samples);
     report.renderer = "DYNO-NATIVE-MULTIFIELD-PBR-2X-AA";
     Ok(report)
 }
@@ -279,6 +278,23 @@ mod tests {
         let second = render_native_image("aurora over a dark ocean", 64, 40, 7).unwrap();
         assert_eq!(first.image, second.image);
         assert_ne!(first.image.rgb.iter().min(), first.image.rgb.iter().max());
+    }
+
+    #[test]
+    fn normal_outputs_use_supersampling_and_keep_requested_dimensions() {
+        let report = render_native_image("soft cinematic landscape", 64, 40, 17).unwrap();
+        assert_eq!((report.image.width, report.image.height), (64, 40));
+        assert_eq!(report.image.rgb.len(), 64 * 40 * 3);
+        assert_eq!(report.renderer, "DYNO-NATIVE-MULTIFIELD-PBR-2X-AA");
+        assert_eq!(report.field_samples, 64 * 40 * 16);
+    }
+
+    #[test]
+    fn maximum_size_output_uses_bounded_native_resolution_path() {
+        let report = render_native_image("large detail field", 1024, 1024, 3).unwrap();
+        assert_eq!((report.image.width, report.image.height), (1024, 1024));
+        assert_eq!(report.image.rgb.len(), 1024 * 1024 * 3);
+        assert_eq!(report.renderer, "DYNO-NATIVE-MULTIFIELD-PBR");
     }
 
     #[test]
