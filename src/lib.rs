@@ -10,6 +10,7 @@ use std::fmt;
 mod field;
 mod living;
 mod particle;
+mod pattern;
 mod self_org;
 
 pub use field::{
@@ -21,6 +22,12 @@ pub use living::{
     adaptive_activate, compress_bytes, connect_active_lattice_neighbours, decompress_bytes,
     lattice_neighbours, ActivationPolicy, ActivationReport, CompressionError, LivingError,
     MemorySnapshot, UniverseMemory, MAX_ARCHIVE_BYTES, MAX_MEMORY_PROPERTIES, MAX_MEMORY_RECORDS,
+};
+pub use pattern::{
+    describe_particle, learn_active_patterns, rank_active_by_pattern, ConsolidationReport,
+    PatternCandidate, PatternDescriptor, PatternError, PatternLearningPolicy,
+    PatternLearningReport, PatternMatch, PatternMemory, PatternPrototype, MAX_PATTERN_CAPACITY,
+    MAX_PATTERN_QUERY_RESULTS, PATTERN_FEATURES,
 };
 pub use particle::{
     ParticleError, ParticleIdentity, ParticleProperties, ParticleState, ParticleUniverse,
