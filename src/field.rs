@@ -334,4 +334,18 @@ mod tests {
             .unwrap();
         assert_ne!(one.potential, many.potential);
     }
+    #[test]
+    fn four_field_channels_are_finite_bounded_and_deterministic() {
+        let field = NumericField::new(41);
+        let first = field.sample_channels([0.2, 0.4, 0.6]).unwrap();
+        let second = field.sample_channels([0.2, 0.4, 0.6]).unwrap();
+        assert_eq!(first, second);
+        assert_eq!(first.channels.len(), 4);
+        assert!(first.channels.iter().all(|channel| {
+            (-1.0..=1.0).contains(&channel.potential)
+                && channel.gradient.iter().all(|value| value.is_finite())
+        }));
+        assert_ne!(first.channels[0].potential, first.channels[1].potential);
+    }
+
 }
