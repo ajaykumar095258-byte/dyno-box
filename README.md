@@ -1,1 +1,40 @@
-# dyno-box
+# DYNO BOX
+
+An original, offline-first numerical computing system under active construction.
+
+## Phase 01 — Numeric Core
+
+The current implementation provides:
+
+- A bounded logical address space of up to 100,000,000,000,000 particle identities.
+- Reversible mapping between logical addresses and a 3D cubic lattice.
+- A deterministic, on-demand 128-dimensional coordinate vector.
+- Deterministic numerical values derived from a user-defined seed and logical address.
+- Checked signed integer, unsigned integer, decimal, and complex arithmetic.
+- Rejection of invalid addresses, coordinate overflow, arithmetic overflow, NaN, and infinity.
+- A Rust library and command-line inspection tool.
+- Automated formatting, lint, test, and release-build checks through GitHub Actions.
+
+### Important scope boundary
+
+The 100-trillion figure currently describes logical addresses, not 100 trillion separately stored or simultaneously simulated particle records. Coordinates and generated values are calculated on demand. Phase 01 is a numerical foundation; it is not yet a particle-physics simulator, trained intelligence system, or image/audio/video generator.
+
+The 500 MB persistent-storage limit remains a system-level target to be measured as implementation grows. No claim of meeting the final limit is made by this phase alone.
+
+## Build and test
+
+Requires Rust stable and Cargo.
+
+```bash
+cargo fmt --all -- --check
+cargo clippy --all-targets --all-features -- -D warnings
+cargo test --all-targets --all-features
+cargo run --release
+```
+
+## Design constraints
+
+- No external AI models, pretrained weights, or AI APIs.
+- Core numerical operations work offline.
+- Numerical behaviour must be reproducible and tested.
+- Later capabilities are only considered complete after real implementation and verification.
