@@ -3,7 +3,10 @@
 //! Frames are sampled from one continuous 3D field at successive time coordinates.
 //! This produces genuine per-frame field evolution, not a camera pan over one image.
 //! The output is a short GIF preview; it is not a semantic story/video model.
-use crate::{encode_gif_frames, render_image, GenerationError, GeneratedImage, NumericField, MAX_VIDEO_EDGE, MAX_VIDEO_FRAMES};
+use crate::{
+    encode_gif_frames, render_image, GeneratedImage, GenerationError, NumericField, MAX_VIDEO_EDGE,
+    MAX_VIDEO_FRAMES,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NativeVideoReport {
@@ -27,9 +30,14 @@ pub fn render_native_video(
     if prompt.trim().is_empty() || prompt.len() > 4096 {
         return Err(GenerationError::InvalidVideoSpec);
     }
-    if width == 0 || height == 0 || width > MAX_VIDEO_EDGE || height > MAX_VIDEO_EDGE
-        || (width as usize).saturating_mul(height as usize) > (MAX_VIDEO_EDGE * MAX_VIDEO_EDGE) as usize
-        || !(2..=MAX_VIDEO_FRAMES).contains(&frames) || !(1..=30).contains(&fps)
+    if width == 0
+        || height == 0
+        || width > MAX_VIDEO_EDGE
+        || height > MAX_VIDEO_EDGE
+        || (width as usize).saturating_mul(height as usize)
+            > (MAX_VIDEO_EDGE * MAX_VIDEO_EDGE) as usize
+        || !(2..=MAX_VIDEO_FRAMES).contains(&frames)
+        || !(1..=30).contains(&fps)
     {
         return Err(GenerationError::InvalidVideoSpec);
     }
