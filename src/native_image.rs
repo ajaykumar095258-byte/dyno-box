@@ -41,7 +41,77 @@ impl NativeImageReport {
 
 /// Renders any non-empty prompt into a deterministic multi-field image.
 /// Prompt bytes affect independent field seeds, palette, domain and lighting.
+/// Renders at 2x linear-light supersampling when the bounded working surface allows it.
+/// The final image is downsampled with a gamma-aware box filter to reduce aliasing.
 pub fn render_native_image(
+    prompt: &str,
+    width: u32,
+    height: u32,
+    seed: u64,
+) -> Result<NativeImageReport, NativeImageError> {
+    if width == 0 || height == 0 {
+        return Err(NativeImageError::InvalidDimensions);
+    }
+    let pixels = (width as usize)
+        .checked_mul(height as usize)
+        .ok_or(NativeImageError::InvalidDimensions)?;
+    if pixels > MAX_IMAGE_PIXELS || width > MAX_IMAGE_EDGE || height > MAX_IMAGE_EDGE {
+        return Err(NativeImageError::InvalidDimensions);
+    }
+    let can_supersample = width <= MAX_IMAGE_EDGE / 2
+        && height <= MAX_IMAGE_EDGE / 2
+        && pixels.checked_mul(4).map_or(false, |count| count <= MAX_IMAGE_PIXELS);
+    if !can_supersample {
+        return render_native_image_base(prompt, width, height, seed);
+    }
+    let mut report = render_native_image_base(prompt, width * 2, height * 2, seed)?;
+    report.image = downsample_2x_linear(&report.image, width, height)?;
+    report.field_samples = report.field_samples.saturating_add(report.field_samples);
+    report.renderer = "DYNO-NATIVE-MULTIFIELD-PBR-2X-AA";
+    Ok(report)
+}
+
+fn downsample_2x_linear(
+    source: &GeneratedImage,
+    width: u32,
+    height: u32,
+) -> Result<GeneratedImage, NativeImageError> {
+    let expected = (source.width as usize)
+        .checked_mul(source.height as usize)
+        .and_then(|pixels| pixels.checked_mul(3))
+        .ok_or(NativeImageError::InvalidDimensions)?;
+    if source.width != width.saturating_mul(2)
+        || source.height != height.saturating_mul(2)
+        || source.rgb.len() != expected
+    {
+        return Err(NativeImageError::InvalidDimensions);
+    }
+    let mut rgb = vec![0; width as usize * height as usize * 3];
+    for y in 0..height as usize {
+        for x in 0..width as usize {
+            let dst = (y * width as usize + x) * 3;
+            for channel in 0..3 {
+                let mut linear_sum = 0.0_f64;
+                for oy in 0..2 {
+                    for ox in 0..2 {
+                        let sx = x * 2 + ox;
+                        let sy = y * 2 + oy;
+                        let src = (sy * source.width as usize + sx) * 3 + channel;
+                        let encoded = source.rgb[src] as f64 / 255.0;
+                        linear_sum += encoded.powf(2.2);
+                    }
+                }
+                let linear = linear_sum * 0.25;
+                rgb[dst + channel] = (linear.powf(1.0 / 2.2) * 255.0)
+                    .round()
+                    .clamp(0.0, 255.0) as u8;
+            }
+        }
+    }
+    Ok(GeneratedImage { width, height, rgb })
+}
+
+fn render_native_image_base(
     prompt: &str,
     width: u32,
     height: u32,
