@@ -1,7 +1,6 @@
 use dyno_box::{
     generate_image_from_prompt, generate_video_from_prompt, lattice_capacity, LanguageEngine,
-    NumericCore,
-    NumericField, MAX_LOGICAL_PARTICLES, NUMERIC_DIMENSIONS,
+    NumericCore, NumericField, MAX_LOGICAL_PARTICLES, NUMERIC_DIMENSIONS,
 };
 use std::{env, fs, process};
 
@@ -56,7 +55,9 @@ fn main() {
 }
 
 fn run_chat_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
-    let input = args.first().ok_or("usage: dyno-box chat <message> [--fact <question> <answer>]...")?;
+    let input = args
+        .first()
+        .ok_or("usage: dyno-box chat <message> [--fact <question> <answer>]...")?;
     let mut engine = LanguageEngine::new();
     let mut index = 1;
     while index < args.len() {
