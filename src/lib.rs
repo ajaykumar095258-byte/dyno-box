@@ -11,6 +11,7 @@ mod field;
 pub mod generation;
 mod learning;
 mod living;
+pub mod language;
 mod particle;
 mod pattern;
 pub mod reasoning;
@@ -26,6 +27,7 @@ pub use generation::{
     MAX_IMAGE_PIXELS, MAX_MESH_SEGMENTS, MAX_VIDEO_EDGE, MAX_VIDEO_FRAMES,
 };
 
+pub use language::{Language, LanguageEngine, LanguageError, LanguageResponse, ResponseKind, MAX_LANGUAGE_ANSWER_BYTES, MAX_LANGUAGE_FACTS, MAX_LANGUAGE_INPUT_BYTES, MAX_LANGUAGE_KEY_BYTES};
 pub use learning::{
     LearningConfig, LearningCore, LearningError, TrainingReport, TrainingSample,
     MAX_LEARNING_PARAMETERS, MAX_TRAINING_BATCH,
