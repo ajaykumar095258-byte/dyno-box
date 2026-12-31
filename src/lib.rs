@@ -30,9 +30,13 @@ impl fmt::Display for NumericError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let message = match self {
             Self::EmptyUniverse => "logical particle count must be greater than zero",
-            Self::UniverseTooLarge => "logical particle count exceeds the supported 100-trillion range",
+            Self::UniverseTooLarge => {
+                "logical particle count exceeds the supported 100-trillion range"
+            }
             Self::AddressOutOfRange => "particle address is outside this universe",
-            Self::CoordinateOutOfRange => "lattice coordinate is outside the cubic lattice or universe",
+            Self::CoordinateOutOfRange => {
+                "lattice coordinate is outside the cubic lattice or universe"
+            }
             Self::ArithmeticOverflow => "numeric arithmetic overflow",
             Self::TypeMismatch => "numeric operands must have the same numeric type",
             Self::NonFiniteValue => "NaN and infinite values are not valid universe values",
@@ -56,9 +60,7 @@ impl NumericValue {
     pub fn validate(self) -> Result<Self, NumericError> {
         match self {
             Self::Decimal(value) if !value.is_finite() => Err(NumericError::NonFiniteValue),
-            Self::Complex { real, imaginary }
-                if !real.is_finite() || !imaginary.is_finite() =>
-            {
+            Self::Complex { real, imaginary } if !real.is_finite() || !imaginary.is_finite() => {
                 Err(NumericError::NonFiniteValue)
             }
             _ => Ok(self),
@@ -75,8 +77,14 @@ impl NumericValue {
             }
             (Self::Decimal(a), Self::Decimal(b)) => Self::Decimal(a + b),
             (
-                Self::Complex { real: ar, imaginary: ai },
-                Self::Complex { real: br, imaginary: bi },
+                Self::Complex {
+                    real: ar,
+                    imaginary: ai,
+                },
+                Self::Complex {
+                    real: br,
+                    imaginary: bi,
+                },
             ) => Self::Complex {
                 real: ar + br,
                 imaginary: ai + bi,
@@ -96,8 +104,14 @@ impl NumericValue {
             }
             (Self::Decimal(a), Self::Decimal(b)) => Self::Decimal(a * b),
             (
-                Self::Complex { real: ar, imaginary: ai },
-                Self::Complex { real: br, imaginary: bi },
+                Self::Complex {
+                    real: ar,
+                    imaginary: ai,
+                },
+                Self::Complex {
+                    real: br,
+                    imaginary: bi,
+                },
             ) => Self::Complex {
                 real: ar * br - ai * bi,
                 imaginary: ar * bi + ai * br,
@@ -128,7 +142,9 @@ impl UniverseConfig {
         if logical_particle_count > MAX_LOGICAL_PARTICLES {
             return Err(NumericError::UniverseTooLarge);
         }
-        Ok(Self { logical_particle_count })
+        Ok(Self {
+            logical_particle_count,
+        })
     }
 }
 
@@ -161,10 +177,7 @@ impl NumericCore {
         self.config
     }
 
-    pub fn address_to_coordinate(
-        &self,
-        address: u64,
-    ) -> Result<LatticeCoordinate, NumericError> {
+    pub fn address_to_coordinate(&self, address: u64) -> Result<LatticeCoordinate, NumericError> {
         if address >= self.config.logical_particle_count {
             return Err(NumericError::AddressOutOfRange);
         }
@@ -259,7 +272,14 @@ mod tests {
     #[test]
     fn first_and_last_addresses_round_trip() {
         let core = NumericCore::new(7);
-        for address in [0, 1, 46_415, 46_416, 2_154_045_056, MAX_LOGICAL_PARTICLES - 1] {
+        for address in [
+            0,
+            1,
+            46_415,
+            46_416,
+            2_154_045_056,
+            MAX_LOGICAL_PARTICLES - 1,
+        ] {
             let coordinate = core.address_to_coordinate(address).unwrap();
             assert_eq!(core.coordinate_to_address(coordinate).unwrap(), address);
         }
@@ -279,7 +299,9 @@ mod tests {
         let first = NumericCore::new(123).coordinate_vector(98_765).unwrap();
         let second = NumericCore::new(123).coordinate_vector(98_765).unwrap();
         assert_eq!(first, second);
-        assert!(first.iter().all(|value| value.is_finite() && (-1.0..1.0).contains(value)));
+        assert!(first
+            .iter()
+            .all(|value| value.is_finite() && (-1.0..1.0).contains(value)));
     }
 
     #[test]
@@ -292,7 +314,10 @@ mod tests {
     #[test]
     fn generated_values_are_reproducible() {
         let core = NumericCore::new(99);
-        assert_eq!(core.generated_value(1234).unwrap(), core.generated_value(1234).unwrap());
+        assert_eq!(
+            core.generated_value(1234).unwrap(),
+            core.generated_value(1234).unwrap()
+        );
     }
 
     #[test]
@@ -312,28 +337,46 @@ mod tests {
             Err(NumericError::UniverseTooLarge)
         );
         let core = NumericCore::with_config(0, UniverseConfig::new(10).unwrap());
-        assert_eq!(core.generated_value(10), Err(NumericError::AddressOutOfRange));
+        assert_eq!(
+            core.generated_value(10),
+            Err(NumericError::AddressOutOfRange)
+        );
     }
 
     #[test]
     fn numeric_arithmetic_is_checked_and_type_preserving() {
         assert_eq!(
-            NumericValue::Signed(4).checked_add(NumericValue::Signed(5)).unwrap(),
+            NumericValue::Signed(4)
+                .checked_add(NumericValue::Signed(5))
+                .unwrap(),
             NumericValue::Signed(9)
         );
         assert_eq!(
-            NumericValue::Unsigned(3).checked_mul(NumericValue::Unsigned(7)).unwrap(),
+            NumericValue::Unsigned(3)
+                .checked_mul(NumericValue::Unsigned(7))
+                .unwrap(),
             NumericValue::Unsigned(21)
         );
         assert_eq!(
-            NumericValue::Decimal(1.5).checked_add(NumericValue::Decimal(2.0)).unwrap(),
+            NumericValue::Decimal(1.5)
+                .checked_add(NumericValue::Decimal(2.0))
+                .unwrap(),
             NumericValue::Decimal(3.5)
         );
         assert_eq!(
-            NumericValue::Complex { real: 1.0, imaginary: 2.0 }
-                .checked_mul(NumericValue::Complex { real: 3.0, imaginary: 4.0 })
-                .unwrap(),
-            NumericValue::Complex { real: -5.0, imaginary: 10.0 }
+            NumericValue::Complex {
+                real: 1.0,
+                imaginary: 2.0
+            }
+            .checked_mul(NumericValue::Complex {
+                real: 3.0,
+                imaginary: 4.0
+            })
+            .unwrap(),
+            NumericValue::Complex {
+                real: -5.0,
+                imaginary: 10.0
+            }
         );
     }
 
