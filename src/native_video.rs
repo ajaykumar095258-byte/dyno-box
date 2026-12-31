@@ -4,7 +4,8 @@
 //! This produces genuine per-frame field evolution, not a camera pan over one image.
 //! The output is a short GIF preview; it is not a semantic story/video model.
 use crate::{
-    encode_gif_frames, render_image, GeneratedImage, GenerationError, NumericField, MAX_VIDEO_EDGE,
+    encode_gif_frames, finish_image, render_image, GeneratedImage, GenerationError, ImageQuality,
+    NumericField, MAX_VIDEO_EDGE,
     MAX_VIDEO_FRAMES,
 };
 
@@ -50,7 +51,16 @@ pub fn render_native_video(
     for frame in 0..frames {
         // Time is the third field coordinate; wrapping at one creates a seamless loop.
         let phase = frame as f64 / frames as f64;
-        images.push(render_image(&field, width, height, phase)?);
+        let mut image = render_image(&field, width, height, phase)?;
+        finish_image(
+            &mut image,
+            ImageQuality {
+                seed: prompt_seed ^ (frame as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15),
+                ..ImageQuality::default()
+            },
+        )
+        .map_err(|_| GenerationError::Field)?;
+        images.push(image);
     }
     let gif = encode_gif_frames(&images, fps)?;
     Ok(NativeVideoReport {
