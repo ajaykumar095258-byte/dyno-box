@@ -1,4 +1,7 @@
-use dyno_box::{generate_image_from_prompt, lattice_capacity, NumericCore, NumericField, MAX_LOGICAL_PARTICLES, NUMERIC_DIMENSIONS};
+use dyno_box::{
+    generate_image_from_prompt, lattice_capacity, NumericCore, NumericField, MAX_LOGICAL_PARTICLES,
+    NUMERIC_DIMENSIONS,
+};
 use std::{env, fs, process};
 
 fn main() {
