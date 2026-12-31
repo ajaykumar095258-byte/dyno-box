@@ -219,3 +219,15 @@ Part 3 also includes a small CPU-only trainable dense linear layer:
 - atomic parameter/optimizer-state updates when a batch succeeds.
 
 This is a foundational trainable numerical component, not a deep language model or a trained media generator. The layer is linear; richer architectures and domain training require further implementation and evaluation.
+
+
+## Roadmap-aligned Part 4 — Universal Generation foundations
+
+The repository now has offline procedural output primitives driven by the original numerical field:
+- **Visual:** deterministic RGB image generation and 24-bit BMP export.
+- **Audio:** mono PCM WAV synthesis with bounded duration, sample rate and frequency.
+- **Video:** animated GIF frame-sequence generation with bounded frame count and dimensions.
+- **Spatial:** procedural height-field mesh export in Wavefront OBJ format.
+- **Application structure:** escaped, self-contained HTML starter-page generation.
+
+These are real, testable procedural generators, not semantic prompt-to-image/video systems. They do not yet provide natural-language intent understanding, realistic learned visual styles, speech/music composition, MP4 encoding, rigged 3D assets, or complete app source generation. Phase 15 language intelligence and those advanced generation capabilities remain separate work; the project must not label them complete until implemented and evaluated.
