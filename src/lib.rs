@@ -72,7 +72,11 @@ pub use self_org::{
     MAX_LEARNING_RATE,
 };
 
+/// Maximum number of logical addresses in a universe. Addresses are zero-based,
+/// so the largest valid address is [`MAX_LOGICAL_ADDRESS`].
 pub const MAX_LOGICAL_PARTICLES: u64 = 100_000_000_000_000;
+/// Largest address in the default 100-trillion-address universe.
+pub const MAX_LOGICAL_ADDRESS: u64 = MAX_LOGICAL_PARTICLES - 1;
 pub const LATTICE_SIDE: u32 = 46_416;
 pub const NUMERIC_DIMENSIONS: usize = 128;
 
@@ -196,7 +200,7 @@ pub struct LatticeCoordinate {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct UniverseConfig {
-    pub logical_particle_count: u64,
+    logical_particle_count: u64,
 }
 
 impl UniverseConfig {
@@ -210,6 +214,10 @@ impl UniverseConfig {
         Ok(Self {
             logical_particle_count,
         })
+    }
+
+    pub const fn logical_particle_count(self) -> u64 {
+        self.logical_particle_count
     }
 }
 
@@ -242,6 +250,11 @@ impl NumericCore {
         self.config
     }
 
+    /// Maps a zero-based logical address to its row-major cubic-lattice cell.
+    ///
+    /// The configured universe contains addresses in `0..logical_particle_count`.
+    /// Coordinates are unique for every valid address; unused cells at the end
+    /// of the cubic lattice are rejected by [`Self::coordinate_to_address`].
     pub fn address_to_coordinate(&self, address: u64) -> Result<LatticeCoordinate, NumericError> {
         if address >= self.config.logical_particle_count {
             return Err(NumericError::AddressOutOfRange);
@@ -253,12 +266,14 @@ impl NumericCore {
         let x = remainder % LATTICE_SIDE as u64;
 
         Ok(LatticeCoordinate {
-            x: x as u32,
-            y: y as u32,
-            z: z as u32,
+            x: u32::try_from(x).map_err(|_| NumericError::ArithmeticOverflow)?,
+            y: u32::try_from(y).map_err(|_| NumericError::ArithmeticOverflow)?,
+            z: u32::try_from(z).map_err(|_| NumericError::ArithmeticOverflow)?,
         })
     }
 
+    /// Reverses [`Self::address_to_coordinate`], rejecting lattice cells that
+    /// are outside this configured universe.
     pub fn coordinate_to_address(
         &self,
         coordinate: LatticeCoordinate,
@@ -268,10 +283,14 @@ impl NumericCore {
             return Err(NumericError::CoordinateOutOfRange);
         }
 
-        let address = (coordinate.z as u64)
+        let address = u64::from(coordinate.z)
             .checked_mul(PLANE_SIZE)
-            .and_then(|value| value.checked_add((coordinate.y as u64) * side as u64))
-            .and_then(|value| value.checked_add(coordinate.x as u64))
+            .and_then(|value| {
+                u64::from(coordinate.y)
+                    .checked_mul(u64::from(side))
+                    .and_then(|row| value.checked_add(row))
+            })
+            .and_then(|value| value.checked_add(u64::from(coordinate.x)))
             .ok_or(NumericError::CoordinateOutOfRange)?;
 
         if address >= self.config.logical_particle_count {
@@ -337,14 +356,7 @@ mod tests {
     #[test]
     fn first_and_last_addresses_round_trip() {
         let core = NumericCore::new(7);
-        for address in [
-            0,
-            1,
-            46_415,
-            46_416,
-            2_154_045_056,
-            MAX_LOGICAL_PARTICLES - 1,
-        ] {
+        for address in [0, 1, 46_415, 46_416, 2_154_045_056, MAX_LOGICAL_ADDRESS] {
             let coordinate = core.address_to_coordinate(address).unwrap();
             assert_eq!(core.coordinate_to_address(coordinate).unwrap(), address);
         }
@@ -402,10 +414,80 @@ mod tests {
             Err(NumericError::UniverseTooLarge)
         );
         let core = NumericCore::with_config(0, UniverseConfig::new(10).unwrap());
+        assert_eq!(core.config().logical_particle_count(), 10);
         assert_eq!(
             core.generated_value(10),
             Err(NumericError::AddressOutOfRange)
         );
+        assert_eq!(
+            core.coordinate_to_address(LatticeCoordinate { x: 10, y: 0, z: 0 }),
+            Err(NumericError::CoordinateOutOfRange)
+        );
+    }
+
+    #[test]
+    fn row_major_lattice_boundaries_are_reversible() {
+        let core = NumericCore::new(0);
+        for (address, expected) in [
+            (0, LatticeCoordinate { x: 0, y: 0, z: 0 }),
+            (
+                u64::from(LATTICE_SIDE - 1),
+                LatticeCoordinate {
+                    x: LATTICE_SIDE - 1,
+                    y: 0,
+                    z: 0,
+                },
+            ),
+            (
+                u64::from(LATTICE_SIDE),
+                LatticeCoordinate { x: 0, y: 1, z: 0 },
+            ),
+            (PLANE_SIZE, LatticeCoordinate { x: 0, y: 0, z: 1 }),
+            (
+                MAX_LOGICAL_ADDRESS,
+                core.address_to_coordinate(MAX_LOGICAL_ADDRESS).unwrap(),
+            ),
+        ] {
+            assert_eq!(core.address_to_coordinate(address).unwrap(), expected);
+            assert_eq!(core.coordinate_to_address(expected).unwrap(), address);
+        }
+    }
+
+    #[test]
+    fn invalid_lattice_coordinates_are_rejected_without_overflow() {
+        let core = NumericCore::new(0);
+        for coordinate in [
+            LatticeCoordinate {
+                x: u32::MAX,
+                y: u32::MAX,
+                z: u32::MAX,
+            },
+            LatticeCoordinate {
+                x: 0,
+                y: 0,
+                z: LATTICE_SIDE,
+            },
+        ] {
+            assert_eq!(
+                core.coordinate_to_address(coordinate),
+                Err(NumericError::CoordinateOutOfRange)
+            );
+        }
+    }
+
+    #[test]
+    fn sampled_addresses_are_unique_reversible_and_deterministic() {
+        let core = NumericCore::new(42);
+        let mut seen = std::collections::HashSet::new();
+        let mut state = 0xA5A5_1234_9876_FEDC_u64;
+        for _ in 0..100_000 {
+            state = splitmix64(state);
+            let address = state % MAX_LOGICAL_PARTICLES;
+            let coordinate = core.address_to_coordinate(address).unwrap();
+            assert!(seen.insert((coordinate.x, coordinate.y, coordinate.z)));
+            assert_eq!(core.address_to_coordinate(address).unwrap(), coordinate);
+            assert_eq!(core.coordinate_to_address(coordinate).unwrap(), address);
+        }
     }
 
     #[test]

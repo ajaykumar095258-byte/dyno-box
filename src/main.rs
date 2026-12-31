@@ -1,11 +1,24 @@
 use dyno_box::{
-    generate_image_from_prompt, generate_video_from_prompt, lattice_capacity, NumericCore,
-    NumericField, MAX_LOGICAL_PARTICLES, NUMERIC_DIMENSIONS,
+    generate_image_from_prompt, generate_video_from_prompt, lattice_capacity, LatticeCoordinate,
+    NumericCore, NumericField, UniverseConfig, LATTICE_SIDE, MAX_LOGICAL_ADDRESS,
+    MAX_LOGICAL_PARTICLES, NUMERIC_DIMENSIONS,
 };
 use std::{env, fs, process};
 
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
+    if args.first().is_some_and(|arg| {
+        matches!(
+            arg.as_str(),
+            "info" | "address-to-coordinate" | "coordinate-to-address" | "validate"
+        )
+    }) {
+        if let Err(error) = run_numeric_command(&args) {
+            eprintln!("{error}");
+            process::exit(2);
+        }
+        return;
+    }
     if args.first().is_some_and(|arg| arg == "video") {
         if let Err(error) = run_video_command(&args[1..]) {
             eprintln!("Video generation failed: {error}");
@@ -45,6 +58,98 @@ fn main() {
     println!("generated value: {value:?}");
     println!("deterministic dimensions: {NUMERIC_DIMENSIONS}");
     println!("first 4 coordinates: {:?}", &vector[..4]);
+}
+
+fn run_numeric_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
+    match args[0].as_str() {
+        "info" if args.len() == 1 => {
+            println!(
+                "{{\"max_logical_addresses\":{MAX_LOGICAL_PARTICLES},\"max_valid_address\":{MAX_LOGICAL_ADDRESS},\"lattice_side\":{LATTICE_SIDE},\"lattice_capacity\":{},\"numeric_dimensions\":{NUMERIC_DIMENSIONS}}}",
+                lattice_capacity()
+            );
+        }
+        "address-to-coordinate" if args.len() == 2 => {
+            let address: u64 = args[1].parse()?;
+            let coordinate = NumericCore::new(0).address_to_coordinate(address)?;
+            println!(
+                "{{\"address\":{address},\"x\":{},\"y\":{},\"z\":{}}}",
+                coordinate.x, coordinate.y, coordinate.z
+            );
+        }
+        "coordinate-to-address" if args.len() == 4 => {
+            let coordinate = LatticeCoordinate {
+                x: args[1].parse()?,
+                y: args[2].parse()?,
+                z: args[3].parse()?,
+            };
+            let address = NumericCore::new(0).coordinate_to_address(coordinate)?;
+            println!(
+                "{{\"address\":{address},\"x\":{},\"y\":{},\"z\":{}}}",
+                coordinate.x, coordinate.y, coordinate.z
+            );
+        }
+        "validate" if args.len() == 1 => {
+            let core = NumericCore::new(0xD1_0B_0A_01);
+            let first = core.address_to_coordinate(0);
+            let maximum = core.address_to_coordinate(MAX_LOGICAL_ADDRESS);
+            let invalid_coordinate = core.coordinate_to_address(LatticeCoordinate {
+                x: LATTICE_SIDE,
+                y: 0,
+                z: 0,
+            });
+            let small_universe =
+                UniverseConfig::new(2).map(|config| NumericCore::with_config(0, config));
+            let checks = [
+                (
+                    "address_zero",
+                    first == Ok(LatticeCoordinate { x: 0, y: 0, z: 0 }),
+                ),
+                (
+                    "first_address_round_trip",
+                    first.and_then(|coordinate| core.coordinate_to_address(coordinate)) == Ok(0),
+                ),
+                (
+                    "maximum_address_round_trip",
+                    maximum.and_then(|coordinate| core.coordinate_to_address(coordinate))
+                        == Ok(MAX_LOGICAL_ADDRESS),
+                ),
+                (
+                    "out_of_range_address_rejected",
+                    core.address_to_coordinate(MAX_LOGICAL_PARTICLES)
+                        == Err(dyno_box::NumericError::AddressOutOfRange),
+                ),
+                (
+                    "invalid_coordinate_rejected",
+                    invalid_coordinate == Err(dyno_box::NumericError::CoordinateOutOfRange),
+                ),
+                (
+                    "custom_universe_boundary",
+                    small_universe.is_ok_and(|small| {
+                        small.address_to_coordinate(1).is_ok()
+                            && small.address_to_coordinate(2)
+                                == Err(dyno_box::NumericError::AddressOutOfRange)
+                    }),
+                ),
+                (
+                    "coordinate_mapping_is_deterministic",
+                    core.address_to_coordinate(50_000_000_000_000)
+                        == core.address_to_coordinate(50_000_000_000_000),
+                ),
+            ];
+            let passed = checks.iter().filter(|(_, result)| *result).count();
+            let failed = checks.len() - passed;
+            let checks_json = checks
+                .iter()
+                .map(|(name, result)| format!("{{\"name\":\"{name}\",\"passed\":{result}}}"))
+                .collect::<Vec<_>>()
+                .join(",");
+            println!("{{\"passed\":{passed},\"failed\":{failed},\"checks\":[{checks_json}]}}");
+        }
+        command => {
+            return Err(format!("invalid arguments for `{command}` command").into());
+        }
+    }
+    Ok(())
 }
 
 fn run_image_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {

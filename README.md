@@ -4,7 +4,29 @@ An original, offline-first numerical computing system under active construction.
 
 ## Phase 01 — Numeric Core
 
-The current implementation provides:
+### Architecture and address-space contract
+
+The Rust `NumericCore` maps a zero-based logical address to one cell in a
+row-major cubic lattice. The default universe contains exactly 100,000,000,000,000
+logical addresses:
+
+- Address `0` is the first valid address.
+- Address `99,999,999,999,999` is the maximum valid address.
+- Address `100,000,000,000,000` and above is rejected.
+- `UniverseConfig::new` accepts a count from 1 through 100,000,000,000,000.
+  A configured universe with count `N` contains addresses `0..N`.
+- The lattice side length is 46,416. Its cubic capacity is sufficient for the
+  supported logical range; unused cells at the end and cells outside a smaller
+  configured universe cannot be reverse-mapped.
+
+For side length `S`, address `a` maps as `x = a % S`,
+`y = (a / S) % S`, and `z = a / (S * S)`. Reverse mapping computes
+`a = z * S * S + y * S + x` using checked integer arithmetic, then checks the
+configured address count. The mapping is deterministic, collision-free, and
+reversible for every valid address. It calculates coordinates on demand; it
+does not allocate a coordinate table or particle records.
+
+The Rust numeric foundation also provides:
 
 - A bounded logical address space of up to 100,000,000,000,000 particle identities.
 - Reversible mapping between logical addresses and a 3D cubic lattice.
@@ -12,8 +34,55 @@ The current implementation provides:
 - Deterministic numerical values derived from a user-defined seed and logical address.
 - Checked signed integer, unsigned integer, decimal, and complex arithmetic.
 - Rejection of invalid addresses, coordinate overflow, arithmetic overflow, NaN, and infinity.
-- A Rust library and command-line inspection tool.
-- Automated formatting, lint, test, and release-build checks through GitHub Actions.
+- Meaningful `NumericError` results for invalid universe sizes, addresses,
+  coordinates, arithmetic, mismatched numeric types, and non-finite values.
+- A Rust library and CLI, with machine-readable `info`, `address-to-coordinate`,
+  `coordinate-to-address`, and `validate` commands.
+
+`studio.html` exposes the same Rust implementation through the existing Python
+stdlib bridge. The bridge passes validated arguments to the `dyno-box` process
+without a shell, caps JSON requests at 8 KiB, and keeps the existing image and
+video routes. The verification panel invokes the Rust CLI validation suite and
+displays its returned checks; it does not synthesize browser-side pass results.
+The chat panel remains a clearly labelled browser-local demo, not a Rust-backed
+chat endpoint.
+
+### Usage
+
+```bash
+cargo run -- info
+cargo run -- address-to-coordinate 99999999999999
+cargo run -- coordinate-to-address 0 0 0
+cargo run -- validate
+python3 dyno_studio.py
+```
+
+Open `http://127.0.0.1:8765` for the Studio. The JSON API includes
+`GET /api/health`, `GET /api/phase01/info`, `POST
+/api/phase01/address-to-coordinate` with `{"address":0}`, `POST
+/api/phase01/coordinate-to-address` with `{"x":0,"y":0,"z":0}`, and
+`POST /api/phase01/validate` with `{}`. Conversion requests call the Rust
+numeric core; out-of-range and malformed values return a JSON error response.
+
+### Tests and measurement
+
+Rust unit and integration tests cover boundary addresses and coordinates,
+custom-universe bounds, checked arithmetic, reproducibility, sampled
+collision-free round trips, and invalid inputs. The browser bridge has Python
+HTTP integration tests that build and exercise the Rust CLI. A separate
+benchmark reports measured address-to-coordinate and reverse-conversion times
+for 100,000 deterministic representative samples:
+
+```bash
+cargo fmt --all -- --check
+cargo check --all-targets
+cargo test --all-targets
+python3 -m unittest discover -s tests -p 'test_*.py'
+cargo bench --bench numeric_core
+```
+
+GitHub Actions runs formatting, compilation, lint, Rust tests, and the Python
+Studio integration tests.
 
 ### Important scope boundary
 

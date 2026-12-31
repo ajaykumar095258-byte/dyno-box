@@ -21,10 +21,16 @@ jobs:
           components: rustfmt, clippy
       - name: Check formatting
         run: cargo fmt --all -- --check
+      - name: Check all targets
+        run: cargo check --all-targets --all-features
       - name: Run lint checks
         run: cargo clippy --all-targets --all-features -- -D warnings
       - name: Run tests
         run: cargo test --all-targets --all-features
+      - name: Build Studio Rust backend
+        run: cargo build --bin dyno-box
+      - name: Test Studio API integration
+        run: python3 -m unittest discover -s tests -p 'test_*.py'
       - name: Build optimized binary
         run: cargo build --release
       - name: Run Part B performance benchmark

@@ -1,20 +1,416 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DYNO Studio</title>
-<style>
-:root{color-scheme:dark;font:15px system-ui;background:#090d16;color:#e8edf8}*{box-sizing:border-box}body{margin:0}header{height:66px;border-bottom:1px solid #20283a;display:flex;align-items:center;padding:0 24px;gap:12px}header b{font-size:20px;letter-spacing:2px}header span{color:#8c9bb6}.layout{display:grid;grid-template-columns:210px 1fr;min-height:calc(100vh - 66px)}nav{border-right:1px solid #20283a;padding:20px 12px}nav button{width:100%;text-align:left;margin:4px 0;background:transparent;color:#aab7ce;border:0;padding:13px;border-radius:10px;cursor:pointer}nav button.active,nav button:hover{background:#19243a;color:white}main{padding:30px;max-width:1050px;width:100%;margin:auto}.eyebrow{color:#7e9bce;text-transform:uppercase;letter-spacing:2px;font-size:11px}h1{font-size:34px;margin:8px 0}p{color:#98a7c0}.panel{background:#101827;border:1px solid #26334a;border-radius:16px;padding:22px;margin-top:22px}textarea,input,select{width:100%;background:#0a1220;color:#eef;border:1px solid #34425b;border-radius:10px;padding:13px;font:inherit}textarea{min-height:110px;resize:vertical}label{display:block;color:#aebbd0;margin:14px 0 7px}button.primary{background:#8bb4ff;color:#07101f;border:0;border-radius:10px;padding:12px 18px;font-weight:700;cursor:pointer;margin-top:12px}button:disabled{opacity:.5;cursor:wait}.result{margin-top:18px;white-space:pre-wrap;color:#c8d5e9}.preview{max-width:100%;border-radius:12px;margin-top:14px;border:1px solid #34425b}.hint{font-size:12px;color:#71829e}.hidden{display:none}.chatlog{min-height:150px;max-height:380px;overflow:auto;background:#0a1220;border-radius:10px;padding:14px;white-space:pre-wrap}.bubble{padding:9px 12px;margin:8px 0;border-radius:9px;background:#17243a}.bubble.me{background:#203653}.status{color:#9bb9e9}@media(max-width:700px){.layout{grid-template-columns:1fr}nav{display:flex;overflow:auto;border-right:0;border-bottom:1px solid #20283a}nav button{min-width:100px;text-align:center}main{padding:18px}}
-</style></head><body>
-<header><b>DYNO</b><span>STUDIO / OFFLINE GENERATION</span></header>
-<div class="layout"><nav><button class="active" data-tab="chat">◈ Chat</button><button data-tab="image">▧ Image</button><button data-tab="video">▷ Video</button><button data-tab="about">◎ Engine</button></nav>
-<main>
-<section id="chat"><div class="eyebrow">Native language layer</div><h1>Chat with DYNO</h1><p>Bounded offline Hindi/English replies, arithmetic and session facts.</p><div class="panel"><div class="chatlog" id="chatlog">DYNO: नमस्ते! गणना पूछें या कोई तथ्य याद करवाएँ।\n</div><label>Your message</label><input id="message" placeholder="calculate 24 * (8 + 2)"><button class="primary" onclick="sendChat()">Send</button><div class="hint">Try: hi · calculate 24 * (8 + 2) · remember: capital of India = New Delhi · capital of India</div></div></section>
-<section id="image" class="hidden"><div class="eyebrow">DYNO native image engine</div><h1>Image generation</h1><p>Creates a BMP using DYNO's prompt-guided procedural scene renderer.</p><div class="panel"><label>Describe a scene</label><textarea id="iprompt">dreamlike sunset mountain lake</textarea><label>Image size</label><select id="isize"><option value="768,512">768 × 512</option><option value="512,512">512 × 512</option><option value="256,256">256 × 256</option></select><button class="primary" onclick="generate('image')">Generate with DYNO</button><div id="iresult" class="result"></div></div></section>
-<section id="video" class="hidden"><div class="eyebrow">DYNO native GIF engine</div><h1>Video generation</h1><p>Builds an animated GIF from DYNO-rendered frames with procedural camera motion.</p><div class="panel"><label>Scene prompt</label><textarea id="vprompt">sunset mountain lake</textarea><label>Output settings</label><select id="vsize"><option value="256,256,24,12">256 × 256 · 24 frames · 12 fps</option><option value="192,192,30,15">192 × 192 · 30 frames · 15 fps</option></select><button class="primary" onclick="generate('video')">Generate GIF with DYNO</button><div id="vresult" class="result"></div></div></section>
-<section id="about" class="hidden"><div class="eyebrow">What is connected</div><h1>DYNO engine status</h1><div class="panel"><p><b>Connected now</b></p><p>• Native prompt-guided BMP image generation<br>• Native procedural animated GIF generation<br>• Bounded offline chat: greetings, arithmetic, session facts</p><p><b>In repository, not yet exposed in this Studio</b></p><p>• WAV synthesis · OBJ height-field mesh · HTML starter generation<br>• Particle universe, sparse memory, pattern learning, symbolic reasoning and trainable linear layer</p><p class="hint">This is not a diffusion model or open-domain language model. Unsupported media capabilities are not presented as working controls.</p></div></section>
-</main></div>
-<script>
-const tabs=[...document.querySelectorAll('nav button')];tabs.forEach(b=>b.onclick=()=>{tabs.forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.id!==b.dataset.tab))});
-const facts=new Map();
-function sendChat(){const el=document.getElementById('message'),q=el.value.trim();if(!q)return;const log=document.getElementById('chatlog');log.textContent+='\nYOU: '+q+'\n';let a='DYNO offline prototype: I can answer greetings, arithmetic, and facts saved in this session.';const m=q.match(/^remember:\\s*(.*?)\\s*=\\s*(.+)$/i);if(m){facts.set(m[1].toLowerCase(),m[2]);a='Saved in this browser session: '+m[1]}else if(facts.has(q.toLowerCase()))a=facts.get(q.toLowerCase());else if(/^(hi|hello|hey|नमस्ते|नमस्कार)$/i.test(q))a='नमस्ते! मैं आपकी क्या मदद कर सकता हूँ?';else{const ex=q.replace(/^(calculate|solve|what is|गणना करो|गणना|हल करो|कितना होगा)\\s*/i,'');if(/^[0-9+*/().\\s-]+$/.test(ex)){try{const tokens=ex.match(/[0-9]+(?:\\.[0-9]+)?|[()+*/-]/g);if(tokens&&tokens.join('')===ex.replace(/\\s/g,'')){const v=Function('"use strict";return ('+ex+')')();if(Number.isFinite(v))a='Result: '+v}}catch{}}}log.textContent+='DYNO: '+a+'\n';el.value='';log.scrollTop=log.scrollHeight}
-async function generate(kind){const btn=event.currentTarget;btn.disabled=true;const out=document.getElementById(kind==='image'?'iresult':'vresult');out.textContent='DYNO is generating…';try{const body=kind==='image'?{prompt:document.getElementById('iprompt').value,size:document.getElementById('isize').value}:{prompt:document.getElementById('vprompt').value,size:document.getElementById('vsize').value};const r=await fetch('/api/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.error||'Generation failed');out.innerHTML='<div class="status">'+d.message+'</div><a href="'+d.url+'" download>Save generated file</a><br><img class="preview" src="'+d.url+'?t='+Date.now()+'">';}catch(e){out.textContent='Error: '+e.message}finally{btn.disabled=false}}
-document.getElementById('message').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
-</script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DYNO BOX Studio</title>
+  <style>
+    :root {
+      color-scheme: dark light;
+      font: 15px system-ui, sans-serif;
+      background: #090d16;
+      color: #e8edf8;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header {
+      min-height: 66px;
+      border-bottom: 1px solid #20283a;
+      display: flex;
+      align-items: center;
+      padding: 12px 24px;
+      gap: 12px;
+    }
+    header b { font-size: 20px; letter-spacing: 2px; }
+    header span { color: #8c9bb6; }
+    .layout { display: grid; grid-template-columns: 210px 1fr; min-height: calc(100vh - 66px); }
+    nav { border-right: 1px solid #20283a; padding: 20px 12px; }
+    nav button {
+      width: 100%;
+      text-align: left;
+      margin: 4px 0;
+      background: transparent;
+      color: #aab7ce;
+      border: 0;
+      padding: 13px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    nav button.active, nav button:hover { background: #19243a; color: white; }
+    main { padding: 30px; max-width: 1050px; width: 100%; margin: auto; }
+    .eyebrow { color: #7e9bce; text-transform: uppercase; letter-spacing: 2px; font-size: 11px; }
+    h1 { font-size: 34px; margin: 8px 0; }
+    p { color: #98a7c0; line-height: 1.55; }
+    .panel { background: #101827; border: 1px solid #26334a; border-radius: 16px; padding: 22px; margin-top: 22px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .metric { background: #0a1220; border: 1px solid #26334a; border-radius: 12px; padding: 16px; }
+    .metric b { display: block; margin-bottom: 7px; }
+    .metric span { color: #aebbd0; overflow-wrap: anywhere; }
+    textarea, input, select {
+      width: 100%;
+      background: #0a1220;
+      color: #eef;
+      border: 1px solid #34425b;
+      border-radius: 10px;
+      padding: 13px;
+      font: inherit;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    label { display: block; color: #aebbd0; margin: 14px 0 7px; }
+    button.primary {
+      background: #8bb4ff;
+      color: #07101f;
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+    button:disabled { opacity: .5; cursor: wait; }
+    .result { margin-top: 18px; white-space: pre-wrap; overflow-wrap: anywhere; color: #c8d5e9; }
+    .preview { max-width: 100%; border-radius: 12px; margin-top: 14px; border: 1px solid #34425b; }
+    .hint { font-size: 12px; color: #8796ae; }
+    .hidden { display: none; }
+    .chatlog { min-height: 150px; max-height: 380px; overflow: auto; background: #0a1220; border-radius: 10px; padding: 14px; white-space: pre-wrap; }
+    .status { color: #9bb9e9; }
+    .checks { padding-left: 20px; }
+    .checks li { margin: 7px 0; }
+    @media (prefers-color-scheme: light) {
+      :root { background: #f4f7fc; color: #172235; }
+      header, nav { border-color: #d4dcea; }
+      header span, p, label, .hint, nav button { color: #52617a; }
+      nav button.active, nav button:hover { background: #dce8fb; color: #13213a; }
+      .panel { background: #fff; border-color: #d4dcea; }
+      .metric, textarea, input, select, .chatlog { background: #f6f8fc; color: #172235; border-color: #c6d0e0; }
+      .result { color: #26374f; }
+    }
+    @media (max-width: 700px) {
+      .layout { grid-template-columns: 1fr; }
+      nav { display: flex; overflow: auto; border-right: 0; border-bottom: 1px solid #20283a; padding: 8px; }
+      nav button { min-width: 116px; text-align: center; }
+      main { padding: 18px; }
+      h1 { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <header><b>DYNO BOX</b><span>NUMERICAL SYSTEMS STUDIO</span></header>
+  <div class="layout">
+    <nav aria-label="Studio sections">
+      <button class="active" data-tab="dashboard">◈ Dashboard</button>
+      <button data-tab="explorer">⌖ Address explorer</button>
+      <button data-tab="reverse">↶ Reverse converter</button>
+      <button data-tab="verification">✓ Verification</button>
+      <button data-tab="chat">◈ Chat</button>
+      <button data-tab="image">▧ Image</button>
+      <button data-tab="video">▷ Video</button>
+      <button data-tab="about">◎ Engine</button>
+    </nav>
+    <main>
+      <section id="dashboard">
+        <div class="eyebrow">Phase 01 · Universal Numerical Address System</div>
+        <h1>Numerical universe</h1>
+        <p>Explore a bounded logical address space mapped deterministically onto a reversible 3D lattice. Addresses are computed on demand; they are not physical particle records.</p>
+        <div class="panel">
+          <div class="grid">
+            <div class="metric"><b>Phase 01 status</b><span id="engineStatus" role="status">Connecting to Rust engine…</span></div>
+            <div class="metric"><b>Logical addresses</b><span id="addressCount">Loading engine information…</span></div>
+            <div class="metric"><b>Valid address range</b><span id="addressRange">Loading engine information…</span></div>
+            <div class="metric"><b>3D lattice</b><span id="latticeInfo">Loading engine information…</span></div>
+          </div>
+          <p class="hint" id="healthStatus" role="status">Checking backend health…</p>
+        </div>
+      </section>
+
+      <section id="explorer" class="hidden">
+        <div class="eyebrow">Rust numeric core</div>
+        <h1>Address explorer</h1>
+        <p>Convert a zero-based logical address into its unique row-major lattice coordinate.</p>
+        <div class="panel">
+          <label for="addressInput">Logical address</label>
+          <input id="addressInput" type="text" inputmode="numeric" autocomplete="off" placeholder="0 to 99999999999999">
+          <button class="primary" id="addressButton">Convert address</button>
+          <div class="result" id="addressResult" role="status" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section id="reverse" class="hidden">
+        <div class="eyebrow">Rust numeric core</div>
+        <h1>Reverse converter</h1>
+        <p>Convert a lattice coordinate back to its logical address. Coordinates outside the configured universe are rejected.</p>
+        <div class="panel">
+          <div class="grid">
+            <div><label for="coordX">X coordinate</label><input id="coordX" type="number" min="0" step="1" value="0"></div>
+            <div><label for="coordY">Y coordinate</label><input id="coordY" type="number" min="0" step="1" value="0"></div>
+            <div><label for="coordZ">Z coordinate</label><input id="coordZ" type="number" min="0" step="1" value="0"></div>
+          </div>
+          <button class="primary" id="coordinateButton">Convert coordinate</button>
+          <div class="result" id="coordinateResult" role="status" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section id="verification" class="hidden">
+        <div class="eyebrow">Live backend checks</div>
+        <h1>Verification</h1>
+        <p>Run the Rust engine's address-boundary, round-trip, validation, and determinism checks now.</p>
+        <div class="panel">
+          <button class="primary" id="verifyButton">Run Rust checks</button>
+          <div class="result" id="verifyResult" role="status" aria-live="polite">No verification run yet.</div>
+        </div>
+      </section>
+
+      <section id="chat" class="hidden">
+        <div class="eyebrow">Browser-local demo</div>
+        <h1>Chat with DYNO</h1>
+        <p>A small browser-local demo for greetings, arithmetic and facts saved in this page session.</p>
+        <div class="panel">
+          <div class="chatlog" id="chatlog">DYNO: नमस्ते! गणना पूछें या कोई तथ्य याद करवाएँ।\n</div>
+          <label for="message">Your message</label>
+          <input id="message" placeholder="calculate 24 * (8 + 2)">
+          <button class="primary" id="chatButton">Send</button>
+          <div class="hint">Try: hi · calculate 24 * (8 + 2) · remember: capital of India = New Delhi · capital of India</div>
+        </div>
+      </section>
+
+      <section id="image" class="hidden">
+        <div class="eyebrow">DYNO native image engine</div>
+        <h1>Image generation</h1>
+        <p>Creates a BMP using DYNO's prompt-guided procedural scene renderer.</p>
+        <div class="panel">
+          <label for="iprompt">Describe a scene</label>
+          <textarea id="iprompt">dreamlike sunset mountain lake</textarea>
+          <label for="isize">Image size</label>
+          <select id="isize"><option value="768,512">768 × 512</option><option value="512,512">512 × 512</option><option value="256,256">256 × 256</option></select>
+          <button class="primary" id="imageButton">Generate with DYNO</button>
+          <div id="iresult" class="result" role="status" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section id="video" class="hidden">
+        <div class="eyebrow">DYNO native GIF engine</div>
+        <h1>Video generation</h1>
+        <p>Builds an animated GIF from DYNO-rendered frames with procedural camera motion.</p>
+        <div class="panel">
+          <label for="vprompt">Scene prompt</label>
+          <textarea id="vprompt">sunset mountain lake</textarea>
+          <label for="vsize">Output settings</label>
+          <select id="vsize"><option value="256,256,24,12">256 × 256 · 24 frames · 12 fps</option><option value="192,192,30,15">192 × 192 · 30 frames · 15 fps</option></select>
+          <button class="primary" id="videoButton">Generate GIF with DYNO</button>
+          <div id="vresult" class="result" role="status" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section id="about" class="hidden">
+        <div class="eyebrow">Connected capabilities</div>
+        <h1>DYNO engine status</h1>
+        <div class="panel">
+          <p><b>Studio backend</b></p>
+          <p>Phase 01 conversion and validation call the Rust numeric core. The media routes call DYNO's Rust image and video engines.</p>
+          <p><b>Also in the repository</b></p>
+          <p>WAV synthesis · OBJ height-field mesh · HTML starter generation<br>Particle universe, sparse memory, pattern learning, symbolic reasoning and trainable linear layer</p>
+          <p class="hint">Media generation is procedural and offline, not a trained diffusion or open-domain language model. Chat above is a browser-local demo, not a Rust-backed service.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script>
+    const tabs = [...document.querySelectorAll("nav button[data-tab]")];
+    tabs.forEach(button => button.addEventListener("click", () => {
+      tabs.forEach(tab => tab.classList.toggle("active", tab === button));
+      document.querySelectorAll("main section").forEach(section => {
+        section.classList.toggle("hidden", section.id !== button.dataset.tab);
+      });
+    }));
+
+    async function apiRequest(path, options) {
+      const response = await fetch(path, options);
+      let body;
+      try { body = await response.json(); }
+      catch { throw new Error("Backend returned an invalid response."); }
+      if (!response.ok) throw new Error(body.error || `Request failed (${response.status}).`);
+      return body;
+    }
+
+    async function loadDashboard() {
+      const health = document.getElementById("healthStatus");
+      const engineStatus = document.getElementById("engineStatus");
+      try {
+        const result = await apiRequest("/api/health");
+        health.textContent = `Backend health: ${result.status}.`;
+      } catch (error) {
+        health.textContent = `Backend health check failed: ${error.message}`;
+      }
+      try {
+        const info = await apiRequest("/api/phase01/info");
+        engineStatus.textContent = "Online · Rust numeric core";
+        document.getElementById("addressCount").textContent = info.max_logical_addresses.toLocaleString();
+        document.getElementById("addressRange").textContent =
+          `0 – ${info.max_valid_address.toLocaleString()} (inclusive)`;
+        document.getElementById("latticeInfo").textContent =
+          `${info.lattice_side.toLocaleString()} × ${info.lattice_side.toLocaleString()} × ${info.lattice_side.toLocaleString()} · ${info.numeric_dimensions} numeric dimensions`;
+      } catch (error) {
+        engineStatus.textContent = `Unavailable: ${error.message}`;
+        document.getElementById("addressCount").textContent = "Engine information unavailable";
+        document.getElementById("addressRange").textContent = "Engine information unavailable";
+        document.getElementById("latticeInfo").textContent = "Engine information unavailable";
+      }
+    }
+
+    async function convertAddress() {
+      const result = document.getElementById("addressResult");
+      const button = document.getElementById("addressButton");
+      const value = document.getElementById("addressInput").value.trim();
+      const address = Number(value);
+      if (!/^\d+$/.test(value) || !Number.isSafeInteger(address)) {
+        result.textContent = "Enter a non-negative whole-number address.";
+        return;
+      }
+      button.disabled = true;
+      result.textContent = "Converting with the Rust engine…";
+      try {
+        const coordinate = await apiRequest("/api/phase01/address-to-coordinate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ address })
+        });
+        result.textContent =
+          `Valid address ${coordinate.address.toLocaleString()} maps to (${coordinate.x}, ${coordinate.y}, ${coordinate.z}).`;
+      } catch (error) {
+        result.textContent = `Error: ${error.message}`;
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function convertCoordinate() {
+      const result = document.getElementById("coordinateResult");
+      const button = document.getElementById("coordinateButton");
+      const coordinate = {};
+      for (const axis of ["x", "y", "z"]) {
+        const raw = document.getElementById(`coord${axis.toUpperCase()}`).value;
+        const value = Number(raw);
+        if (!raw || !Number.isSafeInteger(value) || value < 0 || value > 4294967295) {
+          result.textContent = `Enter a valid non-negative integer for ${axis.toUpperCase()}.`;
+          return;
+        }
+        coordinate[axis] = value;
+      }
+      button.disabled = true;
+      result.textContent = "Converting with the Rust engine…";
+      try {
+        const response = await apiRequest("/api/phase01/coordinate-to-address", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(coordinate)
+        });
+        result.textContent =
+          `Coordinate (${response.x}, ${response.y}, ${response.z}) maps to address ${response.address.toLocaleString()}.`;
+      } catch (error) {
+        result.textContent = `Error: ${error.message}`;
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function runVerification() {
+      const button = document.getElementById("verifyButton");
+      const result = document.getElementById("verifyResult");
+      button.disabled = true;
+      result.textContent = "Running actual Rust checks…";
+      try {
+        const report = await apiRequest("/api/phase01/validate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}"
+        });
+        const list = report.checks.map(check =>
+          `${check.passed ? "PASS" : "FAIL"} · ${check.name}`
+        ).join("\n");
+        result.textContent = `${report.passed} passed · ${report.failed} failed\n${list}`;
+      } catch (error) {
+        result.textContent = `Verification could not run: ${error.message}`;
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    const facts = new Map();
+    function sendChat() {
+      const input = document.getElementById("message");
+      const question = input.value.trim();
+      if (!question) return;
+      const log = document.getElementById("chatlog");
+      log.textContent += `\nYOU: ${question}\n`;
+      let answer = "Browser-local demo: try a greeting, arithmetic, or a fact saved in this session.";
+      const remember = question.match(/^remember:\s*(.*?)\s*=\s*(.+)$/i);
+      if (remember) {
+        facts.set(remember[1].toLowerCase(), remember[2]);
+        answer = `Saved in this browser session: ${remember[1]}`;
+      } else if (facts.has(question.toLowerCase())) {
+        answer = facts.get(question.toLowerCase());
+      } else if (/^(hi|hello|hey|नमस्ते|नमस्कार)$/i.test(question)) {
+        answer = "नमस्ते! मैं आपकी क्या मदद कर सकता हूँ?";
+      } else {
+        const expression = question.replace(/^(calculate|solve|what is|गणना करो|गणना|हल करो|कितना होगा)\s*/i, "");
+        if (/^[0-9+*/().\s-]+$/.test(expression)) {
+          try {
+            const tokens = expression.match(/[0-9]+(?:\.[0-9]+)?|[()+*/-]/g);
+            if (tokens && tokens.join("") === expression.replace(/\s/g, "")) {
+              const value = Function('"use strict";return (' + expression + ')')();
+              if (Number.isFinite(value)) answer = `Result: ${value}`;
+            }
+          } catch {}
+        }
+      }
+      log.textContent += `DYNO: ${answer}\n`;
+      input.value = "";
+      log.scrollTop = log.scrollHeight;
+    }
+
+    async function generate(kind) {
+      const button = document.getElementById(`${kind}Button`);
+      const output = document.getElementById(kind === "image" ? "iresult" : "vresult");
+      button.disabled = true;
+      output.textContent = "DYNO is generating…";
+      try {
+        const body = kind === "image"
+          ? { prompt: document.getElementById("iprompt").value, size: document.getElementById("isize").value }
+          : { prompt: document.getElementById("vprompt").value, size: document.getElementById("vsize").value };
+        const data = await apiRequest(`/api/${kind}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        const link = document.createElement("a");
+        link.href = data.url;
+        link.download = "";
+        link.textContent = "Save generated file";
+        const status = document.createElement("div");
+        status.className = "status";
+        status.textContent = data.message;
+        const image = document.createElement("img");
+        image.className = "preview";
+        image.src = `${data.url}?t=${Date.now()}`;
+        image.alt = `DYNO-generated ${kind}`;
+        output.replaceChildren(status, link, document.createElement("br"), image);
+      } catch (error) {
+        output.textContent = `Error: ${error.message}`;
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    document.getElementById("addressButton").addEventListener("click", convertAddress);
+    document.getElementById("coordinateButton").addEventListener("click", convertCoordinate);
+    document.getElementById("verifyButton").addEventListener("click", runVerification);
+    document.getElementById("chatButton").addEventListener("click", sendChat);
+    document.getElementById("imageButton").addEventListener("click", () => generate("image"));
+    document.getElementById("videoButton").addEventListener("click", () => generate("video"));
+    document.getElementById("message").addEventListener("keydown", event => {
+      if (event.key === "Enter") sendChat();
+    });
+    loadDashboard();
+  </script>
+</body>
+</html>

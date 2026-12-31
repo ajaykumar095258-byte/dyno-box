@@ -24,3 +24,8 @@ strip = true
 name = "part_b"
 path = "benches/part_b.rs"
 harness = false
+
+[[bench]]
+name = "numeric_core"
+path = "benches/numeric_core.rs"
+harness = false
