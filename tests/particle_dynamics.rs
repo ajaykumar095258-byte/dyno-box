@@ -182,10 +182,16 @@ fn connections_reject_invalid_duplicate_and_missing_endpoints() {
     u.activate(2).unwrap();
     assert_eq!(u.connect(1, 1, 0.2), Err(ParticleError::InvalidConnection));
     assert_eq!(u.connect(1, 3, 0.2), Err(ParticleError::InvalidConnection));
-    assert_eq!(u.connect(1, 2, f64::NAN), Err(ParticleError::InvalidConnection));
+    assert_eq!(
+        u.connect(1, 2, f64::NAN),
+        Err(ParticleError::InvalidConnection)
+    );
     assert_eq!(u.connect(1, 2, 1.1), Err(ParticleError::InvalidConnection));
     u.connect(1, 2, 0.2).unwrap();
-    assert_eq!(u.connect(2, 1, 0.2), Err(ParticleError::DuplicateConnection));
+    assert_eq!(
+        u.connect(2, 1, 0.2),
+        Err(ParticleError::DuplicateConnection)
+    );
 }
 #[test]
 fn connection_weights_can_be_updated_and_removed() {
@@ -210,7 +216,10 @@ fn per_particle_connection_limit_is_enforced() {
         u.connect(0, address, 0.1).unwrap();
     }
     assert_eq!(u.connect(0, 99, 0.1), Err(ParticleError::InvalidConnection));
-    assert_eq!(u.connect(0, 17, 0.1), Err(ParticleError::ConnectionCapacityReached));
+    assert_eq!(
+        u.connect(0, 17, 0.1),
+        Err(ParticleError::ConnectionCapacityReached)
+    );
 }
 #[test]
 fn deactivation_removes_incident_connections() {
