@@ -47,7 +47,9 @@ fn main() {
     println!("first 4 coordinates: {:?}", &vector[..4]);
 }
 
-fn field_seed(_field: &NumericField) -> u64 { 0xD1_0B_0A_01 }\n\nfn run_image_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
+fn field_seed(_field: &NumericField) -> u64 { 0xD1_0B_0A_01 }
+
+fn run_image_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     if args.len() < 4 {
         return Err("usage: dyno-box image <output.bmp> <width> <height> <prompt...>".into());
     }
@@ -60,8 +62,7 @@ fn field_seed(_field: &NumericField) -> u64 { 0xD1_0B_0A_01 }\n\nfn run_image_co
     let bmp = report.encode_bmp()?;
     fs::write(output, bmp)?;
     println!("DYNO BOX image generated: {output}");
-    println!("scene: {:?}; style: {:?}", report.scene, report.style);
-    println!("elements: {}", report.detected_elements.join(", "));
+    println!("renderer: {}; field samples: {}", report.renderer, report.field_samples);
     println!("size: {}x{}", report.image.width, report.image.height);
     Ok(())
 }
