@@ -1,0 +1,21 @@
+[package]
+name = "dyno-box"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+description = "DYNO BOX original numerical universe runtime"
+license = "MIT"
+
+[lib]
+name = "dyno_box"
+path = "src/lib.rs"
+
+[[bin]]
+name = "dyno-box"
+path = "src/main.rs"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true
