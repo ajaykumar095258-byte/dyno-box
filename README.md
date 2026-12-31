@@ -129,3 +129,5 @@ cargo bench --bench part_b
 ```
 
 It reports adaptive activation throughput, snapshot recording time, compressed archive size, compression time, and decompression time on the current machine.
+
+Part B includes automated tests and a CI-run CPU benchmark for activation, snapshot, and archive performance.
