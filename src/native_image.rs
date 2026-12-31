@@ -260,7 +260,7 @@ mod tests {
         let image = render_native_image("a glass city under violet rain", 48, 32, 9).unwrap();
         assert_eq!((image.image.width, image.image.height), (48, 32));
         assert_eq!(image.image.rgb.len(), 48 * 32 * 3);
-        assert_eq!(image.renderer, "DYNO-NATIVE-MULTIFIELD-PBR");
+        assert_eq!(image.renderer, "DYNO-NATIVE-MULTIFIELD-PBR-2X-AA");
     }
 
     #[test]
