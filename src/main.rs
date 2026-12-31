@@ -18,7 +18,10 @@ fn main() {
     println!("cubic lattice side: 46,416");
     println!("physical lattice address capacity: {lattice_capacity()}");
     println!("last address: {address}");
-    println!("last address coordinate: ({}, {}, {})", coordinate.x, coordinate.y, coordinate.z);
+    println!(
+        "last address coordinate: ({}, {}, {})",
+        coordinate.x, coordinate.y, coordinate.z
+    );
     println!("generated value: {value:?}");
     println!("deterministic dimensions: {NUMERIC_DIMENSIONS}");
     println!("first 4 coordinates: {:?}", &vector[..4]);
