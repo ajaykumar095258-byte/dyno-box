@@ -91,7 +91,11 @@ pub fn finish_image(
     if width == 0 || height == 0 || pixels > MAX_QUALITY_IMAGE_PIXELS {
         return Err(ImageQualityError::ImageTooLarge);
     }
-    if image.rgb.len() != pixels.checked_mul(3).ok_or(ImageQualityError::ImageTooLarge)? {
+    if image.rgb.len()
+        != pixels
+            .checked_mul(3)
+            .ok_or(ImageQualityError::ImageTooLarge)?
+    {
         return Err(ImageQualityError::InvalidImage);
     }
 
