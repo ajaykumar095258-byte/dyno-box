@@ -7,7 +7,12 @@
 use std::error::Error;
 use std::fmt;
 
+mod field;
 mod particle;
+
+pub use field::{
+    FieldConfig, FieldError, FieldSample, NumericField, MAX_FIELD_FREQUENCY, MAX_FIELD_OCTAVES,
+};
 
 pub use particle::{
     ParticleError, ParticleIdentity, ParticleProperties, ParticleState, ParticleUniverse,
