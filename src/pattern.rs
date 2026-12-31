@@ -258,7 +258,7 @@ pub fn rank_active_by_pattern(memory: &PatternMemory, universe: &ParticleUnivers
     if limit == 0 || limit > MAX_PATTERN_QUERY_RESULTS { return Err(PatternError::InvalidLimit); }
     let target = memory.get(pattern_id).ok_or(PatternError::UnknownPattern)?;
     let mut candidates = Vec::with_capacity(universe.active_count().min(limit));
-    for (address, _) in universe.iter() {
+    for (address, _) in universe.iter().take(MAX_PATTERN_BATCH) {
         let descriptor = describe_particle(universe, field, *address)?;
         let gap = distance(&target.features, &descriptor.features);
         candidates.push(PatternCandidate { address: *address, distance: gap, similarity: 1.0 / (1.0 + gap) });
