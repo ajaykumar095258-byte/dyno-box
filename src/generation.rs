@@ -204,7 +204,7 @@ pub fn render_gif(
         MAX_VIDEO_EDGE,
         (MAX_VIDEO_EDGE * MAX_VIDEO_EDGE) as usize,
     )?;
-    if frames < 2 || frames > MAX_VIDEO_FRAMES || fps == 0 || fps > 30 {
+    if !(2..=MAX_VIDEO_FRAMES).contains(&frames) || fps == 0 || fps > 30 {
         return Err(GenerationError::InvalidVideoSpec);
     }
     let mut out = Vec::new();
