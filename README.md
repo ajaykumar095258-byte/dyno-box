@@ -251,3 +251,15 @@ cargo run --release -- image night.bmp 512 512 "रात में चाँद
 ```
 
 The command writes a BMP file in the current directory and prints the scene/style/elements selected by the deterministic prompt grammar. Supported vocabulary is documented in the image engine source; unknown concepts return a clear error.
+
+
+## DYNO prompt-guided video v1
+
+The offline video engine first creates a supported prompt scene using DYNO's image renderer, then produces a bounded animated sequence with deterministic camera drift, zoom and optional water-ripple motion. It exports a looping GIF using DYNO's in-repository GIF encoder. It accepts English/Hindi prompts within the current image-scene vocabulary.
+
+```bash
+cargo run --release -- video lake.gif 256 256 24 12 "sunset mountain lake"
+cargo run --release -- video night.gif 192 192 30 15 "night moon stars lake"
+```
+
+This is a procedural animated scene, not realistic learned text-to-video. MP4/H.264 export, character animation, lip sync, complex scene continuity and arbitrary prompt understanding are not yet implemented. The video output is GIF and is limited to 256x256, 60 frames and 30 fps.

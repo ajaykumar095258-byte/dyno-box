@@ -207,6 +207,42 @@ pub fn render_gif(
     if !(2..=MAX_VIDEO_FRAMES).contains(&frames) || fps == 0 || fps > 30 {
         return Err(GenerationError::InvalidVideoSpec);
     }
+    let mut images = Vec::with_capacity(frames);
+    for frame in 0..frames {
+        images.push(render_image(
+            field,
+            width,
+            height,
+            frame as f64 / (frames - 1) as f64,
+        )?);
+    }
+    encode_gif_frames(&images, fps)
+}
+
+/// Encode same-sized RGB frames as a looping GIF89a animation.
+pub fn encode_gif_frames(frames: &[GeneratedImage], fps: u8) -> Result<Vec<u8>, GenerationError> {
+    if !(2..=MAX_VIDEO_FRAMES).contains(&frames.len()) || fps == 0 || fps > 30 {
+        return Err(GenerationError::InvalidVideoSpec);
+    }
+    let width = frames[0].width;
+    let height = frames[0].height;
+    validate_dimensions(
+        width,
+        height,
+        MAX_VIDEO_EDGE,
+        (MAX_VIDEO_EDGE * MAX_VIDEO_EDGE) as usize,
+    )?;
+    let expected = (width as usize)
+        .checked_mul(height as usize)
+        .and_then(|pixels| pixels.checked_mul(3))
+        .ok_or(GenerationError::OutputTooLarge)?;
+    if frames
+        .iter()
+        .any(|frame| frame.width != width || frame.height != height || frame.rgb.len() != expected)
+    {
+        return Err(GenerationError::InvalidVideoSpec);
+    }
+
     let mut out = Vec::new();
     out.extend_from_slice(b"GIF89a");
     out.extend_from_slice(&(width as u16).to_le_bytes());
@@ -222,8 +258,7 @@ pub fn render_gif(
     out.extend_from_slice(b"NETSCAPE2.0");
     out.extend_from_slice(&[3, 1, 0, 0, 0]);
     let delay = (100u16 / fps as u16).max(1);
-    for frame in 0..frames {
-        let image = render_image(field, width, height, frame as f64 / (frames - 1) as f64)?;
+    for frame in frames {
         out.extend_from_slice(&[0x21, 0xF9, 4, 0]);
         out.extend_from_slice(&delay.to_le_bytes());
         out.extend_from_slice(&[0, 0]);
@@ -233,10 +268,10 @@ pub fn render_gif(
         out.extend_from_slice(&(height as u16).to_le_bytes());
         out.push(0);
         out.push(8);
-        let indexed: Vec<u8> = image
+        let indexed: Vec<u8> = frame
             .rgb
             .chunks_exact(3)
-            .map(|p| (p[0] & 0xE0) | ((p[1] & 0xE0) >> 3) | (p[2] >> 6))
+            .map(|pixel| (pixel[0] & 0xE0) | ((pixel[1] & 0xE0) >> 3) | (pixel[2] >> 6))
             .collect();
         let compressed = gif_lzw(&indexed);
         for chunk in compressed.chunks(255) {
