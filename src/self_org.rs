@@ -2,8 +2,7 @@
 //! multi-scale scheduling, and integrity auditing.
 
 use crate::{
-    connect_active_lattice_neighbours, NumericCore, ParticleError, ParticleUniverse,
-    UniverseMemory,
+    connect_active_lattice_neighbours, NumericCore, ParticleError, ParticleUniverse, UniverseMemory,
 };
 use std::collections::BTreeSet;
 
@@ -28,14 +27,24 @@ impl SelfOrganizationPolicy {
         connect_neighbours: bool,
         initial_link_strength: f64,
     ) -> Result<Self, OrganizationError> {
-        if !learning_rate.is_finite() || !(0.0..=MAX_LEARNING_RATE).contains(&learning_rate)
-            || !decay.is_finite() || !(0.0..=MAX_CONNECTION_DECAY).contains(&decay)
-            || !prune_below.is_finite() || !(0.0..=1.0).contains(&prune_below)
-            || !initial_link_strength.is_finite() || !(-1.0..=1.0).contains(&initial_link_strength)
+        if !learning_rate.is_finite()
+            || !(0.0..=MAX_LEARNING_RATE).contains(&learning_rate)
+            || !decay.is_finite()
+            || !(0.0..=MAX_CONNECTION_DECAY).contains(&decay)
+            || !prune_below.is_finite()
+            || !(0.0..=1.0).contains(&prune_below)
+            || !initial_link_strength.is_finite()
+            || !(-1.0..=1.0).contains(&initial_link_strength)
         {
             return Err(OrganizationError::InvalidPolicy);
         }
-        Ok(Self { learning_rate, decay, prune_below, connect_neighbours, initial_link_strength })
+        Ok(Self {
+            learning_rate,
+            decay,
+            prune_below,
+            connect_neighbours,
+            initial_link_strength,
+        })
     }
 }
 
@@ -56,17 +65,26 @@ pub fn self_organize(
     policy: SelfOrganizationPolicy,
 ) -> Result<OrganizationReport, OrganizationError> {
     let policy = SelfOrganizationPolicy::new(
-        policy.learning_rate, policy.decay, policy.prune_below,
-        policy.connect_neighbours, policy.initial_link_strength,
+        policy.learning_rate,
+        policy.decay,
+        policy.prune_below,
+        policy.connect_neighbours,
+        policy.initial_link_strength,
     )?;
     let mut next = universe.clone();
     let addresses: Vec<u64> = next.iter().map(|(address, _)| *address).collect();
-    let mut report = OrganizationReport { examined_particles: addresses.len(), ..Default::default() };
+    let mut report = OrganizationReport {
+        examined_particles: addresses.len(),
+        ..Default::default()
+    };
 
     if policy.connect_neighbours {
         for address in &addresses {
             match connect_active_lattice_neighbours(
-                &mut next, core, *address, policy.initial_link_strength,
+                &mut next,
+                core,
+                *address,
+                policy.initial_link_strength,
             ) {
                 Ok(count) => report.new_connections += count,
                 Err(crate::LivingError::Particle(ParticleError::ConnectionCapacityReached)) => {}
@@ -78,18 +96,28 @@ pub fn self_organize(
     let mut edges = BTreeSet::new();
     for address in &addresses {
         for (other, _) in next.connections(*address) {
-            if *address < other { edges.insert((*address, other)); }
+            if *address < other {
+                edges.insert((*address, other));
+            }
         }
     }
     for (first, second) in edges {
-        let a = next.get(first).ok_or(OrganizationError::BrokenInvariant)?.value;
-        let b = next.get(second).ok_or(OrganizationError::BrokenInvariant)?.value;
-        let old = next.connections(first).into_iter()
+        let a = next
+            .get(first)
+            .ok_or(OrganizationError::BrokenInvariant)?
+            .value;
+        let b = next
+            .get(second)
+            .ok_or(OrganizationError::BrokenInvariant)?
+            .value;
+        let old = next
+            .connections(first)
+            .into_iter()
             .find_map(|(other, weight)| (other == second).then_some(weight))
             .ok_or(OrganizationError::BrokenInvariant)?;
         let correlation = (2.0 * a - 1.0) * (2.0 * b - 1.0);
-        let updated = (old + policy.learning_rate * correlation - policy.decay * old)
-            .clamp(-1.0, 1.0);
+        let updated =
+            (old + policy.learning_rate * correlation - policy.decay * old).clamp(-1.0, 1.0);
         if updated.abs() < policy.prune_below {
             next.disconnect(first, second)?;
             report.pruned_connections += 1;
@@ -119,13 +147,22 @@ pub struct ClockPulse {
 
 impl MultiScaleClock {
     pub fn new(periods: [u64; 4]) -> Result<Self, OrganizationError> {
-        if periods.contains(&0) { return Err(OrganizationError::InvalidClock); }
+        if periods.contains(&0) {
+            return Err(OrganizationError::InvalidClock);
+        }
         Ok(Self { tick: 0, periods })
     }
-    pub fn tick(&self) -> u64 { self.tick }
-    pub fn periods(&self) -> [u64; 4] { self.periods }
+    pub fn tick(&self) -> u64 {
+        self.tick
+    }
+    pub fn periods(&self) -> [u64; 4] {
+        self.periods
+    }
     pub fn advance(&mut self) -> Result<ClockPulse, OrganizationError> {
-        self.tick = self.tick.checked_add(1).ok_or(OrganizationError::ClockOverflow)?;
+        self.tick = self
+            .tick
+            .checked_add(1)
+            .ok_or(OrganizationError::ClockOverflow)?;
         Ok(ClockPulse {
             tick: self.tick,
             due: self.periods.map(|period| self.tick % period == 0),
@@ -144,23 +181,38 @@ pub struct IntegrityReport {
 }
 impl IntegrityReport {
     pub fn is_valid(self) -> bool {
-        self.invalid_states == 0 && self.dangling_connections == 0
-            && self.degree_overflows == 0 && self.invalid_weights == 0
+        self.invalid_states == 0
+            && self.dangling_connections == 0
+            && self.degree_overflows == 0
+            && self.invalid_weights == 0
     }
 }
 
 /// Audits the externally observable sparse graph and all active particle states.
 pub fn audit_universe(universe: &ParticleUniverse) -> IntegrityReport {
-    let mut report = IntegrityReport { active_particles: universe.active_count(), ..Default::default() };
+    let mut report = IntegrityReport {
+        active_particles: universe.active_count(),
+        ..Default::default()
+    };
     let mut edges = BTreeSet::new();
     for (address, state) in universe.iter() {
-        if state.validate().is_err() { report.invalid_states += 1; }
+        if state.validate().is_err() {
+            report.invalid_states += 1;
+        }
         let links = universe.connections(*address);
-        if links.len() > crate::MAX_CONNECTIONS_PER_PARTICLE { report.degree_overflows += 1; }
+        if links.len() > crate::MAX_CONNECTIONS_PER_PARTICLE {
+            report.degree_overflows += 1;
+        }
         for (other, weight) in links {
-            if universe.get(other).is_none() { report.dangling_connections += 1; }
-            if !weight.is_finite() || !(-1.0..=1.0).contains(&weight) { report.invalid_weights += 1; }
-            if *address < other { edges.insert((*address, other)); }
+            if universe.get(other).is_none() {
+                report.dangling_connections += 1;
+            }
+            if !weight.is_finite() || !(-1.0..=1.0).contains(&weight) {
+                report.invalid_weights += 1;
+            }
+            if *address < other {
+                edges.insert((*address, other));
+            }
         }
     }
     report.connections = edges.len();
@@ -181,7 +233,9 @@ pub fn repair_dangling_connections(universe: &mut ParticleUniverse) -> usize {
     }
     let mut repaired = 0;
     for (first, second) in dangling {
-        if universe.disconnect(first, second).is_ok() { repaired += 1; }
+        if universe.disconnect(first, second).is_ok() {
+            repaired += 1;
+        }
     }
     repaired
 }
@@ -202,13 +256,19 @@ pub enum UniverseCycleError {
     Memory(crate::LivingError),
 }
 impl From<OrganizationError> for UniverseCycleError {
-    fn from(value: OrganizationError) -> Self { Self::Organization(value) }
+    fn from(value: OrganizationError) -> Self {
+        Self::Organization(value)
+    }
 }
 impl From<ParticleError> for UniverseCycleError {
-    fn from(value: ParticleError) -> Self { Self::Particle(value) }
+    fn from(value: ParticleError) -> Self {
+        Self::Particle(value)
+    }
 }
 impl From<crate::LivingError> for UniverseCycleError {
-    fn from(value: crate::LivingError) -> Self { Self::Memory(value) }
+    fn from(value: crate::LivingError) -> Self {
+        Self::Memory(value)
+    }
 }
 
 /// Runs a deterministic scheduled cycle. Scale 0 advances dynamics, scale 1
@@ -224,11 +284,15 @@ pub fn advance_universe_cycle(
 ) -> Result<UniverseCycleReport, UniverseCycleError> {
     let pulse = clock.advance()?;
     let simulated = pulse.due[0];
-    if simulated { universe.step(delta_time)?; }
+    if simulated {
+        universe.step(delta_time)?;
+    }
 
     let organization = if pulse.due[1] {
         Some(self_organize(universe, core, policy)?)
-    } else { None };
+    } else {
+        None
+    };
 
     let mut snapshots_recorded = 0;
     if pulse.due[2] {
@@ -238,8 +302,18 @@ pub fn advance_universe_cycle(
             *memory = staged;
         }
     }
-    let integrity = if pulse.due[3] { Some(audit_universe(universe)) } else { None };
-    Ok(UniverseCycleReport { pulse, simulated, organization, snapshots_recorded, integrity })
+    let integrity = if pulse.due[3] {
+        Some(audit_universe(universe))
+    } else {
+        None
+    };
+    Ok(UniverseCycleReport {
+        pulse,
+        simulated,
+        organization,
+        snapshots_recorded,
+        integrity,
+    })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -252,7 +326,9 @@ pub enum OrganizationError {
     Living(crate::LivingError),
 }
 impl From<ParticleError> for OrganizationError {
-    fn from(value: ParticleError) -> Self { Self::Particle(value) }
+    fn from(value: ParticleError) -> Self {
+        Self::Particle(value)
+    }
 }
 impl std::fmt::Display for OrganizationError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -269,11 +345,19 @@ mod tests {
     #[test]
     fn self_organization_creates_only_active_neighbour_links_and_adapts_them() {
         let core = NumericCore::new(33);
-        let center = core.coordinate_to_address(LatticeCoordinate { x: 10, y: 10, z: 10 }).unwrap();
+        let center = core
+            .coordinate_to_address(LatticeCoordinate {
+                x: 10,
+                y: 10,
+                z: 10,
+            })
+            .unwrap();
         let neighbours = crate::lattice_neighbours(&core, center).unwrap();
         let mut universe = ParticleUniverse::new(core);
         universe.activate(center).unwrap();
-        for address in neighbours.iter().take(4) { universe.activate(*address).unwrap(); }
+        for address in neighbours.iter().take(4) {
+            universe.activate(*address).unwrap();
+        }
         let policy = SelfOrganizationPolicy::new(0.1, 0.01, 0.0, true, 0.2).unwrap();
         let report = self_organize(&mut universe, &core, policy).unwrap();
         assert_eq!(report.new_connections, 4);
@@ -288,10 +372,16 @@ mod tests {
         let mut universe = ParticleUniverse::new(core);
         universe.activate(0).unwrap();
         let invalid = SelfOrganizationPolicy {
-            learning_rate: f64::NAN, decay: 0.0, prune_below: 0.0,
-            connect_neighbours: true, initial_link_strength: 0.2,
+            learning_rate: f64::NAN,
+            decay: 0.0,
+            prune_below: 0.0,
+            connect_neighbours: true,
+            initial_link_strength: 0.2,
         };
-        assert_eq!(self_organize(&mut universe, &core, invalid), Err(OrganizationError::InvalidPolicy));
+        assert_eq!(
+            self_organize(&mut universe, &core, invalid),
+            Err(OrganizationError::InvalidPolicy)
+        );
         assert_eq!(universe.connection_count(), 0);
     }
 
@@ -303,13 +393,18 @@ mod tests {
         let second = clock.advance().unwrap();
         assert_eq!(second.due, [true, true, false, false]);
         let fourth = [clock.advance().unwrap(), clock.advance().unwrap()]
-            .into_iter().last().unwrap();
+            .into_iter()
+            .last()
+            .unwrap();
         assert_eq!(fourth.due, [true, true, true, false]);
     }
 
     #[test]
     fn clock_rejects_zero_periods() {
-        assert_eq!(MultiScaleClock::new([1, 0, 3, 4]), Err(OrganizationError::InvalidClock));
+        assert_eq!(
+            MultiScaleClock::new([1, 0, 3, 4]),
+            Err(OrganizationError::InvalidClock)
+        );
     }
 
     #[test]
@@ -335,13 +430,27 @@ mod tests {
         let policy = SelfOrganizationPolicy::new(0.05, 0.01, 0.0, false, 0.1).unwrap();
         for tick in 1..=8 {
             let report = advance_universe_cycle(
-                &mut clock, &mut universe, &core, Some(&mut memory), 0.01, policy,
-            ).unwrap();
+                &mut clock,
+                &mut universe,
+                &core,
+                Some(&mut memory),
+                0.01,
+                policy,
+            )
+            .unwrap();
             assert_eq!(report.pulse.tick, tick);
-            if tick == 1 { assert!(report.simulated); }
-            if tick == 2 { assert!(report.organization.is_some()); }
-            if tick == 4 { assert_eq!(report.snapshots_recorded, 2); }
-            if tick == 8 { assert!(report.integrity.unwrap().is_valid()); }
+            if tick == 1 {
+                assert!(report.simulated);
+            }
+            if tick == 2 {
+                assert!(report.organization.is_some());
+            }
+            if tick == 4 {
+                assert_eq!(report.snapshots_recorded, 2);
+            }
+            if tick == 8 {
+                assert!(report.integrity.unwrap().is_valid());
+            }
         }
         assert_eq!(memory.len(), 4);
     }
@@ -358,5 +467,4 @@ mod tests {
         assert_eq!(report.pruned_connections, 1);
         assert_eq!(universe.connection_count(), 0);
     }
-
 }

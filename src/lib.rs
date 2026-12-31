@@ -22,16 +22,16 @@ pub use living::{
     lattice_neighbours, ActivationPolicy, ActivationReport, CompressionError, LivingError,
     MemorySnapshot, UniverseMemory, MAX_ARCHIVE_BYTES, MAX_MEMORY_PROPERTIES, MAX_MEMORY_RECORDS,
 };
-pub use self_org::{
-    advance_universe_cycle, audit_universe, repair_dangling_connections, self_organize,
-    ClockPulse, IntegrityReport, MultiScaleClock, OrganizationError, OrganizationReport,
-    SelfOrganizationPolicy, UniverseCycleError, UniverseCycleReport, MAX_CONNECTION_DECAY,
-    MAX_LEARNING_RATE,
-};
 pub use particle::{
     ParticleError, ParticleIdentity, ParticleProperties, ParticleState, ParticleUniverse,
     ParticleUniverseConfig, DEFAULT_MAX_ACTIVE_PARTICLES, MAX_CONNECTIONS_PER_PARTICLE,
     MAX_PARTICLE_PROPERTIES, MAX_PROPERTY_KEY_BYTES, MAX_TIME_STEP,
+};
+pub use self_org::{
+    advance_universe_cycle, audit_universe, repair_dangling_connections, self_organize, ClockPulse,
+    IntegrityReport, MultiScaleClock, OrganizationError, OrganizationReport,
+    SelfOrganizationPolicy, UniverseCycleError, UniverseCycleReport, MAX_CONNECTION_DECAY,
+    MAX_LEARNING_RATE,
 };
 
 pub const MAX_LOGICAL_PARTICLES: u64 = 100_000_000_000_000;
