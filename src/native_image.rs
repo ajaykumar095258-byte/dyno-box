@@ -131,8 +131,8 @@ pub fn render_native_image(
             for channel in 0..3 {
                 let base = palette_a[channel] * (1.0 - contour) + palette_b[channel] * contour;
                 let haze = [0.62, 0.72, 0.84][channel] * atmosphere * 0.22;
-                let value = (base * diffuse + haze + specular + c.potential * 0.012)
-                    .clamp(0.0, 1.0);
+                let value =
+                    (base * diffuse + haze + specular + c.potential * 0.012).clamp(0.0, 1.0);
                 color[channel] = (value.powf(0.82) * 255.0).round() as u8;
             }
             let index = (y as usize * width as usize + x as usize) * 3;
