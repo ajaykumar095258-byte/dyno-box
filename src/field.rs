@@ -123,7 +123,10 @@ impl NumericField {
 
     /// Samples four deterministic, decorrelated channels without storing a field volume.
     pub fn sample_channels(&self, position: [f64; 3]) -> Result<MultiFieldSample, FieldError> {
-        let mut channels = [FieldSample { potential: 0.0, gradient: [0.0; 3] }; 4];
+        let mut channels = [FieldSample {
+            potential: 0.0,
+            gradient: [0.0; 3],
+        }; 4];
         for (index, channel) in channels.iter_mut().enumerate() {
             let seed = self.seed ^ (index as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
             *channel = Self::with_config(seed, self.config)?.sample(position)?;
@@ -347,5 +350,4 @@ mod tests {
         }));
         assert_ne!(first.channels[0].potential, first.channels[1].potential);
     }
-
 }

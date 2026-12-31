@@ -1,6 +1,8 @@
 //! Part B: bounded adaptive activation, sparse universe memory and archive codec.
 
-use crate::{FieldError, NumericCore, NumericField, ParticleError, ParticleState, ParticleUniverse};
+use crate::{
+    FieldError, NumericCore, NumericField, ParticleError, ParticleState, ParticleUniverse,
+};
 use std::collections::{BTreeMap, VecDeque};
 
 pub const MAX_MEMORY_PROPERTIES: usize = crate::MAX_PARTICLE_PROPERTIES;
@@ -12,17 +14,25 @@ pub fn lattice_neighbours(core: &NumericCore, address: u64) -> Result<Vec<u64>, 
     for dz in -1_i64..=1 {
         for dy in -1_i64..=1 {
             for dx in -1_i64..=1 {
-                if dx == 0 && dy == 0 && dz == 0 { continue; }
+                if dx == 0 && dy == 0 && dz == 0 {
+                    continue;
+                }
                 let x = center.x as i64 + dx;
                 let y = center.y as i64 + dy;
                 let z = center.z as i64 + dz;
-                if x < 0 || y < 0 || z < 0
+                if x < 0
+                    || y < 0
+                    || z < 0
                     || x >= crate::LATTICE_SIDE as i64
                     || y >= crate::LATTICE_SIDE as i64
                     || z >= crate::LATTICE_SIDE as i64
-                { continue; }
+                {
+                    continue;
+                }
                 if let Ok(next) = core.coordinate_to_address(crate::LatticeCoordinate {
-                    x: x as u32, y: y as u32, z: z as u32,
+                    x: x as u32,
+                    y: y as u32,
+                    z: z as u32,
                 }) {
                     neighbours.push(next);
                 }
@@ -30,7 +40,6 @@ pub fn lattice_neighbours(core: &NumericCore, address: u64) -> Result<Vec<u64>, 
         }
     }
     Ok(neighbours)
-
 }
 
 /// Connects the target to already-active lattice neighbours only.
@@ -40,9 +49,14 @@ pub fn connect_active_lattice_neighbours(
     address: u64,
     weight: f64,
 ) -> Result<usize, LivingError> {
-    if universe.get(address).is_none() { return Err(LivingError::Particle(ParticleError::NotActive)); }
-    let existing: std::collections::BTreeSet<u64> =
-        universe.connections(address).into_iter().map(|(other, _)| other).collect();
+    if universe.get(address).is_none() {
+        return Err(LivingError::Particle(ParticleError::NotActive));
+    }
+    let existing: std::collections::BTreeSet<u64> = universe
+        .connections(address)
+        .into_iter()
+        .map(|(other, _)| other)
+        .collect();
     let neighbours = lattice_neighbours(core, address)?;
     let mut connected = 0;
     for neighbour in neighbours {
@@ -70,7 +84,10 @@ impl ActivationPolicy {
         if max_new_particles == 0 {
             return Err(LivingError::InvalidPolicy);
         }
-        Ok(Self { minimum_abs_potential, max_new_particles })
+        Ok(Self {
+            minimum_abs_potential,
+            max_new_particles,
+        })
     }
 }
 
@@ -136,22 +153,42 @@ pub struct UniverseMemory {
 }
 impl UniverseMemory {
     pub fn new(max_records: usize) -> Result<Self, LivingError> {
-        if max_records == 0 { return Err(LivingError::InvalidMemoryCapacity); }
-        Ok(Self { max_records, next_sequence: 0, record_count: 0, records: BTreeMap::new() })
+        if max_records == 0 {
+            return Err(LivingError::InvalidMemoryCapacity);
+        }
+        Ok(Self {
+            max_records,
+            next_sequence: 0,
+            record_count: 0,
+            records: BTreeMap::new(),
+        })
     }
-    pub fn len(&self) -> usize { self.record_count }
-    pub fn is_empty(&self) -> bool { self.record_count == 0 }
-    pub fn max_records(&self) -> usize { self.max_records }
+    pub fn len(&self) -> usize {
+        self.record_count
+    }
+    pub fn is_empty(&self) -> bool {
+        self.record_count == 0
+    }
+    pub fn max_records(&self) -> usize {
+        self.max_records
+    }
     pub fn remember(&mut self, state: &ParticleState) -> Result<u64, LivingError> {
         state.validate()?;
-        if self.next_sequence == u64::MAX { return Err(LivingError::SequenceOverflow); }
-        while self.record_count >= self.max_records { self.evict_oldest(); }
+        if self.next_sequence == u64::MAX {
+            return Err(LivingError::SequenceOverflow);
+        }
+        while self.record_count >= self.max_records {
+            self.evict_oldest();
+        }
         let sequence = self.next_sequence;
         self.next_sequence += 1;
-        self.records.entry(state.address()).or_default().push_back(MemorySnapshot {
-            sequence,
-            state: state.clone(),
-        });
+        self.records
+            .entry(state.address())
+            .or_default()
+            .push_back(MemorySnapshot {
+                sequence,
+                state: state.clone(),
+            });
         self.record_count += 1;
         Ok(sequence)
     }
@@ -159,27 +196,42 @@ impl UniverseMemory {
         self.records.get(&address).and_then(VecDeque::back)
     }
     pub fn history(&self, address: u64) -> impl Iterator<Item = &MemorySnapshot> {
-        self.records.get(&address).into_iter().flat_map(|items| items.iter())
+        self.records
+            .get(&address)
+            .into_iter()
+            .flat_map(|items| items.iter())
     }
     pub fn forget(&mut self, address: u64) -> usize {
         let removed = self.records.remove(&address).map_or(0, |items| items.len());
         self.record_count -= removed;
         removed
     }
-    pub fn restore_latest(&self, universe: &mut ParticleUniverse, address: u64) -> Result<bool, LivingError> {
-        let Some(snapshot) = self.latest(address) else { return Ok(false); };
+    pub fn restore_latest(
+        &self,
+        universe: &mut ParticleUniverse,
+        address: u64,
+    ) -> Result<bool, LivingError> {
+        let Some(snapshot) = self.latest(address) else {
+            return Ok(false);
+        };
         universe.restore_state(snapshot.state.clone())?;
         Ok(true)
     }
     fn evict_oldest(&mut self) {
-        let oldest = self.records.iter().filter_map(|(&address, items)| {
-            items.front().map(|snapshot| (snapshot.sequence, address))
-        }).min_by_key(|(sequence, _)| *sequence);
+        let oldest = self
+            .records
+            .iter()
+            .filter_map(|(&address, items)| {
+                items.front().map(|snapshot| (snapshot.sequence, address))
+            })
+            .min_by_key(|(sequence, _)| *sequence);
         if let Some((_, address)) = oldest {
             if let Some(items) = self.records.get_mut(&address) {
                 items.pop_front();
                 self.record_count -= 1;
-                if items.is_empty() { self.records.remove(&address); }
+                if items.is_empty() {
+                    self.records.remove(&address);
+                }
             }
         }
     }
@@ -198,35 +250,50 @@ impl UniverseMemory {
         put_u64(&mut out, self.next_sequence);
         put_u64(&mut out, self.max_records as u64);
         put_u64(&mut out, self.record_count as u64);
-        let mut ordered: Vec<&MemorySnapshot> = self.records.values().flat_map(|items| items.iter()).collect();
+        let mut ordered: Vec<&MemorySnapshot> = self
+            .records
+            .values()
+            .flat_map(|items| items.iter())
+            .collect();
         ordered.sort_by_key(|snapshot| snapshot.sequence);
         for snapshot in ordered {
-                put_u64(&mut out, snapshot.sequence);
-                let state = &snapshot.state;
-                put_u64(&mut out, state.identity.address);
-                put_u64(&mut out, state.identity.signature[0]);
-                put_u64(&mut out, state.identity.signature[1]);
-                for value in state.position { put_f64(&mut out, value); }
-                for value in state.velocity { put_f64(&mut out, value); }
-                put_f64(&mut out, state.value);
-                put_f64(&mut out, state.energy);
-                put_u64(&mut out, state.age);
-                out.push(state.properties.len() as u8);
-                for (key, value) in state.properties.iter() {
-                    if key.len() > u8::MAX as usize { return Err(LivingError::CorruptArchive); }
-                    out.push(key.len() as u8);
-                    out.extend_from_slice(key.as_bytes());
-                    encode_numeric(&mut out, value);
+            put_u64(&mut out, snapshot.sequence);
+            let state = &snapshot.state;
+            put_u64(&mut out, state.identity.address);
+            put_u64(&mut out, state.identity.signature[0]);
+            put_u64(&mut out, state.identity.signature[1]);
+            for value in state.position {
+                put_f64(&mut out, value);
+            }
+            for value in state.velocity {
+                put_f64(&mut out, value);
+            }
+            put_f64(&mut out, state.value);
+            put_f64(&mut out, state.energy);
+            put_u64(&mut out, state.age);
+            out.push(state.properties.len() as u8);
+            for (key, value) in state.properties.iter() {
+                if key.len() > u8::MAX as usize {
+                    return Err(LivingError::CorruptArchive);
                 }
+                out.push(key.len() as u8);
+                out.extend_from_slice(key.as_bytes());
+                encode_numeric(&mut out, value);
+            }
         }
         Ok(out)
     }
     fn decode_raw(bytes: &[u8]) -> Result<Self, LivingError> {
         let mut reader = Reader { bytes, offset: 0 };
-        if reader.take(4)? != ARCHIVE_MAGIC { return Err(LivingError::CorruptArchive); }
-        if reader.u16()? != ARCHIVE_VERSION { return Err(LivingError::UnsupportedArchiveVersion); }
+        if reader.take(4)? != ARCHIVE_MAGIC {
+            return Err(LivingError::CorruptArchive);
+        }
+        if reader.u16()? != ARCHIVE_VERSION {
+            return Err(LivingError::UnsupportedArchiveVersion);
+        }
         let next_sequence = reader.u64()?;
-        let max_records = usize::try_from(reader.u64()?).map_err(|_| LivingError::CorruptArchive)?;
+        let max_records =
+            usize::try_from(reader.u64()?).map_err(|_| LivingError::CorruptArchive)?;
         let count = usize::try_from(reader.u64()?).map_err(|_| LivingError::CorruptArchive)?;
         if max_records == 0 || count > max_records || count > 1_000_000 {
             return Err(LivingError::CorruptArchive);
@@ -243,42 +310,67 @@ impl UniverseMemory {
             let signature = [reader.u64()?, reader.u64()?];
             let mut position = [0.0; 3];
             let mut velocity = [0.0; 3];
-            for value in &mut position { *value = reader.f64()?; }
-            for value in &mut velocity { *value = reader.f64()?; }
+            for value in &mut position {
+                *value = reader.f64()?;
+            }
+            for value in &mut velocity {
+                *value = reader.f64()?;
+            }
             let value = reader.f64()?;
             let energy = reader.f64()?;
             let age = reader.u64()?;
             let property_count = reader.u8()? as usize;
-            if property_count > crate::MAX_PARTICLE_PROPERTIES { return Err(LivingError::CorruptArchive); }
+            if property_count > crate::MAX_PARTICLE_PROPERTIES {
+                return Err(LivingError::CorruptArchive);
+            }
             let mut properties = crate::ParticleProperties::new();
             for _ in 0..property_count {
                 let key_len = reader.u8()? as usize;
-                if key_len == 0 || key_len > crate::MAX_PROPERTY_KEY_BYTES { return Err(LivingError::CorruptArchive); }
-                let key = std::str::from_utf8(reader.take(key_len)?).map_err(|_| LivingError::CorruptArchive)?;
+                if key_len == 0 || key_len > crate::MAX_PROPERTY_KEY_BYTES {
+                    return Err(LivingError::CorruptArchive);
+                }
+                let key = std::str::from_utf8(reader.take(key_len)?)
+                    .map_err(|_| LivingError::CorruptArchive)?;
                 let numeric = decode_numeric(&mut reader)?;
                 properties.set(key, numeric)?;
             }
             let state = ParticleState {
                 identity: crate::ParticleIdentity { address, signature },
-                position, velocity, value, energy, age, properties,
+                position,
+                velocity,
+                value,
+                energy,
+                age,
+                properties,
             };
             state.validate()?;
-            memory.records.entry(address).or_default().push_back(MemorySnapshot { sequence, state });
+            memory
+                .records
+                .entry(address)
+                .or_default()
+                .push_back(MemorySnapshot { sequence, state });
             memory.record_count += 1;
         }
-        if reader.offset != bytes.len() { return Err(LivingError::CorruptArchive); }
+        if reader.offset != bytes.len() {
+            return Err(LivingError::CorruptArchive);
+        }
         memory.next_sequence = next_sequence;
         Ok(memory)
     }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CompressionError { CorruptInput, OutputLimitExceeded }
+pub enum CompressionError {
+    CorruptInput,
+    OutputLimitExceeded,
+}
 impl std::fmt::Display for CompressionError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::CorruptInput => f.write_str("compressed input is malformed"),
-            Self::OutputLimitExceeded => f.write_str("decompressed output exceeds configured limit"),
+            Self::OutputLimitExceeded => {
+                f.write_str("decompressed output exceeds configured limit")
+            }
         }
     }
 }
@@ -291,7 +383,9 @@ pub fn compress_bytes(input: &[u8]) -> Vec<u8> {
     let mut index = 0;
     while index < input.len() {
         let mut run = 1;
-        while index + run < input.len() && input[index + run] == input[index] && run < 128 { run += 1; }
+        while index + run < input.len() && input[index + run] == input[index] && run < 128 {
+            run += 1;
+        }
         if run >= 4 {
             out.push(0x80 | ((run - 1) as u8));
             out.push(input[index]);
@@ -301,8 +395,15 @@ pub fn compress_bytes(input: &[u8]) -> Vec<u8> {
             index += run;
             while index < input.len() && index - start < 128 {
                 let mut next_run = 1;
-                while index + next_run < input.len() && input[index + next_run] == input[index] && next_run < 128 { next_run += 1; }
-                if next_run >= 4 { break; }
+                while index + next_run < input.len()
+                    && input[index + next_run] == input[index]
+                    && next_run < 128
+                {
+                    next_run += 1;
+                }
+                if next_run >= 4 {
+                    break;
+                }
                 index += 1;
             }
             let len = index - start;
@@ -319,14 +420,20 @@ pub fn decompress_bytes(input: &[u8], max_output: usize) -> Result<Vec<u8>, Comp
         let token = input[index];
         index += 1;
         let len = (token as usize & 0x7f) + 1;
-        if len > max_output.saturating_sub(out.len()) { return Err(CompressionError::OutputLimitExceeded); }
+        if len > max_output.saturating_sub(out.len()) {
+            return Err(CompressionError::OutputLimitExceeded);
+        }
         if token & 0x80 != 0 {
             let value = *input.get(index).ok_or(CompressionError::CorruptInput)?;
             index += 1;
             out.resize(out.len() + len, value);
         } else {
-            let end = index.checked_add(len).ok_or(CompressionError::CorruptInput)?;
-            let literal = input.get(index..end).ok_or(CompressionError::CorruptInput)?;
+            let end = index
+                .checked_add(len)
+                .ok_or(CompressionError::CorruptInput)?;
+            let literal = input
+                .get(index..end)
+                .ok_or(CompressionError::CorruptInput)?;
             out.extend_from_slice(literal);
             index = end;
         }
@@ -345,24 +452,61 @@ pub enum LivingError {
     Particle(ParticleError),
     Compression(CompressionError),
 }
-impl From<FieldError> for LivingError { fn from(value: FieldError) -> Self { Self::Field(value) } }
-impl From<ParticleError> for LivingError { fn from(value: ParticleError) -> Self { Self::Particle(value) } }
-impl From<CompressionError> for LivingError { fn from(value: CompressionError) -> Self { Self::Compression(value) } }
-impl From<crate::NumericError> for LivingError { fn from(value: crate::NumericError) -> Self { Self::Particle(ParticleError::Numeric(value)) } }
+impl From<FieldError> for LivingError {
+    fn from(value: FieldError) -> Self {
+        Self::Field(value)
+    }
+}
+impl From<ParticleError> for LivingError {
+    fn from(value: ParticleError) -> Self {
+        Self::Particle(value)
+    }
+}
+impl From<CompressionError> for LivingError {
+    fn from(value: CompressionError) -> Self {
+        Self::Compression(value)
+    }
+}
+impl From<crate::NumericError> for LivingError {
+    fn from(value: crate::NumericError) -> Self {
+        Self::Particle(ParticleError::Numeric(value))
+    }
+}
 impl std::fmt::Display for LivingError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { write!(f, "{self:?}") }
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{self:?}")
+    }
 }
 impl std::error::Error for LivingError {}
 
-fn put_u16(out: &mut Vec<u8>, value: u16) { out.extend_from_slice(&value.to_le_bytes()); }
-fn put_u64(out: &mut Vec<u8>, value: u64) { out.extend_from_slice(&value.to_le_bytes()); }
-fn put_f64(out: &mut Vec<u8>, value: f64) { out.extend_from_slice(&value.to_le_bytes()); }
+fn put_u16(out: &mut Vec<u8>, value: u16) {
+    out.extend_from_slice(&value.to_le_bytes());
+}
+fn put_u64(out: &mut Vec<u8>, value: u64) {
+    out.extend_from_slice(&value.to_le_bytes());
+}
+fn put_f64(out: &mut Vec<u8>, value: f64) {
+    out.extend_from_slice(&value.to_le_bytes());
+}
 fn encode_numeric(out: &mut Vec<u8>, value: crate::NumericValue) {
     match value {
-        crate::NumericValue::Signed(v) => { out.push(0); put_u64(out, v as u64); }
-        crate::NumericValue::Unsigned(v) => { out.push(1); put_u64(out, v); }
-        crate::NumericValue::Decimal(v) => { out.push(2); put_f64(out, v); }
-        crate::NumericValue::Complex { real, imaginary } => { out.push(3); put_f64(out, real); put_f64(out, imaginary); }
+        crate::NumericValue::Signed(v) => {
+            out.push(0);
+            put_u64(out, v as u64);
+        }
+        crate::NumericValue::Unsigned(v) => {
+            out.push(1);
+            put_u64(out, v);
+        }
+        crate::NumericValue::Decimal(v) => {
+            out.push(2);
+            put_f64(out, v);
+        }
+        crate::NumericValue::Complex { real, imaginary } => {
+            out.push(3);
+            put_f64(out, real);
+            put_f64(out, imaginary);
+        }
     }
 }
 fn decode_numeric(reader: &mut Reader<'_>) -> Result<crate::NumericValue, LivingError> {
@@ -370,35 +514,63 @@ fn decode_numeric(reader: &mut Reader<'_>) -> Result<crate::NumericValue, Living
         0 => crate::NumericValue::Signed(reader.u64()? as i64),
         1 => crate::NumericValue::Unsigned(reader.u64()?),
         2 => crate::NumericValue::Decimal(reader.f64()?),
-        3 => crate::NumericValue::Complex { real: reader.f64()?, imaginary: reader.f64()? },
+        3 => crate::NumericValue::Complex {
+            real: reader.f64()?,
+            imaginary: reader.f64()?,
+        },
         _ => return Err(LivingError::CorruptArchive),
     })
 }
-struct Reader<'a> { bytes: &'a [u8], offset: usize }
+struct Reader<'a> {
+    bytes: &'a [u8],
+    offset: usize,
+}
 impl<'a> Reader<'a> {
     fn take(&mut self, len: usize) -> Result<&'a [u8], LivingError> {
-        let end = self.offset.checked_add(len).ok_or(LivingError::CorruptArchive)?;
-        let result = self.bytes.get(self.offset..end).ok_or(LivingError::CorruptArchive)?;
+        let end = self
+            .offset
+            .checked_add(len)
+            .ok_or(LivingError::CorruptArchive)?;
+        let result = self
+            .bytes
+            .get(self.offset..end)
+            .ok_or(LivingError::CorruptArchive)?;
         self.offset = end;
         Ok(result)
     }
-    fn u8(&mut self) -> Result<u8, LivingError> { Ok(self.take(1)?[0]) }
-    fn u16(&mut self) -> Result<u16, LivingError> { Ok(u16::from_le_bytes(self.take(2)?.try_into().unwrap())) }
-    fn u64(&mut self) -> Result<u64, LivingError> { Ok(u64::from_le_bytes(self.take(8)?.try_into().unwrap())) }
-    fn f64(&mut self) -> Result<f64, LivingError> { Ok(f64::from_le_bytes(self.take(8)?.try_into().unwrap())) }
+    fn u8(&mut self) -> Result<u8, LivingError> {
+        Ok(self.take(1)?[0])
+    }
+    fn u16(&mut self) -> Result<u16, LivingError> {
+        Ok(u16::from_le_bytes(self.take(2)?.try_into().unwrap()))
+    }
+    fn u64(&mut self) -> Result<u64, LivingError> {
+        Ok(u64::from_le_bytes(self.take(8)?.try_into().unwrap()))
+    }
+    fn f64(&mut self) -> Result<f64, LivingError> {
+        Ok(f64::from_le_bytes(self.take(8)?.try_into().unwrap()))
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{NumericCore, ParticleUniverseConfig, NumericValue};
+    use crate::{NumericCore, NumericValue, ParticleUniverseConfig};
 
     #[test]
     fn activation_is_thresholded_bounded_and_reports_skips() {
         let core = NumericCore::new(7);
         let field = NumericField::new(99);
-        let mut universe = ParticleUniverse::with_config(core, ParticleUniverseConfig::new(3).unwrap());
-        let report = adaptive_activate(&mut universe, &core, &field, 0..20, ActivationPolicy::new(0.0, 2).unwrap()).unwrap();
+        let mut universe =
+            ParticleUniverse::with_config(core, ParticleUniverseConfig::new(3).unwrap());
+        let report = adaptive_activate(
+            &mut universe,
+            &core,
+            &field,
+            0..20,
+            ActivationPolicy::new(0.0, 2).unwrap(),
+        )
+        .unwrap();
         assert_eq!(report.activated, 2);
         assert_eq!(report.examined, 2);
         assert_eq!(universe.active_count(), 2);
@@ -423,8 +595,19 @@ mod tests {
     fn archive_round_trip_preserves_numeric_properties_and_history() {
         let mut universe = ParticleUniverse::new(NumericCore::new(8));
         universe.activate(42).unwrap();
-        universe.set_property(42, "mass", NumericValue::Decimal(3.5)).unwrap();
-        universe.set_property(42, "tag", NumericValue::Complex { real: 1.0, imaginary: -2.0 }).unwrap();
+        universe
+            .set_property(42, "mass", NumericValue::Decimal(3.5))
+            .unwrap();
+        universe
+            .set_property(
+                42,
+                "tag",
+                NumericValue::Complex {
+                    real: 1.0,
+                    imaginary: -2.0,
+                },
+            )
+            .unwrap();
         let mut memory = UniverseMemory::new(10).unwrap();
         memory.remember(universe.get(42).unwrap()).unwrap();
         let bytes = memory.encode_compressed().unwrap();
@@ -433,12 +616,23 @@ mod tests {
     }
     #[test]
     fn codec_round_trips_patterns_and_rejects_bad_data_and_limits() {
-        for data in [vec![], vec![1; 500], (0..=255).collect(), b"aaabbbbccccccccddxyz".to_vec()] {
+        for data in [
+            vec![],
+            vec![1; 500],
+            (0..=255).collect(),
+            b"aaabbbbccccccccddxyz".to_vec(),
+        ] {
             let packed = compress_bytes(&data);
             assert_eq!(decompress_bytes(&packed, 10_000).unwrap(), data);
         }
-        assert_eq!(decompress_bytes(&[0x83], 100), Err(CompressionError::CorruptInput));
-        assert_eq!(decompress_bytes(&[0x7f], 10), Err(CompressionError::OutputLimitExceeded));
+        assert_eq!(
+            decompress_bytes(&[0x83], 100),
+            Err(CompressionError::CorruptInput)
+        );
+        assert_eq!(
+            decompress_bytes(&[0x7f], 10),
+            Err(CompressionError::OutputLimitExceeded)
+        );
     }
     #[test]
     fn archive_rejects_trailing_and_truncated_bytes() {
@@ -446,24 +640,44 @@ mod tests {
         let bytes = memory.encode_compressed().unwrap();
         let mut raw = decompress_bytes(&bytes, 1000).unwrap();
         raw.push(0);
-        assert_eq!(UniverseMemory::decode_compressed(&compress_bytes(&raw), 1000), Err(LivingError::CorruptArchive));
+        assert_eq!(
+            UniverseMemory::decode_compressed(&compress_bytes(&raw), 1000),
+            Err(LivingError::CorruptArchive)
+        );
     }
     #[test]
     fn lattice_neighbourhood_has_26_interior_and_7_corner_neighbours() {
         let core = NumericCore::new(3);
-        let center = core.coordinate_to_address(crate::LatticeCoordinate { x: 10, y: 10, z: 10 }).unwrap();
+        let center = core
+            .coordinate_to_address(crate::LatticeCoordinate {
+                x: 10,
+                y: 10,
+                z: 10,
+            })
+            .unwrap();
         assert_eq!(lattice_neighbours(&core, center).unwrap().len(), 26);
         assert_eq!(lattice_neighbours(&core, 0).unwrap().len(), 7);
     }
     #[test]
     fn active_neighbour_links_are_created_without_activating_new_particles() {
         let core = NumericCore::new(3);
-        let center = core.coordinate_to_address(crate::LatticeCoordinate { x: 10, y: 10, z: 10 }).unwrap();
+        let center = core
+            .coordinate_to_address(crate::LatticeCoordinate {
+                x: 10,
+                y: 10,
+                z: 10,
+            })
+            .unwrap();
         let neighbours = lattice_neighbours(&core, center).unwrap();
         let mut universe = ParticleUniverse::new(core);
         universe.activate(center).unwrap();
-        for address in neighbours.iter().take(5) { universe.activate(*address).unwrap(); }
-        assert_eq!(connect_active_lattice_neighbours(&mut universe, &core, center, 0.25).unwrap(), 5);
+        for address in neighbours.iter().take(5) {
+            universe.activate(*address).unwrap();
+        }
+        assert_eq!(
+            connect_active_lattice_neighbours(&mut universe, &core, center, 0.25).unwrap(),
+            5
+        );
         assert_eq!(universe.connections(center).len(), 5);
         assert_eq!(universe.active_count(), 6);
     }
@@ -487,5 +701,4 @@ mod tests {
         let packed = compress_bytes(&data);
         assert_eq!(decompress_bytes(&packed, 1000).unwrap(), data);
     }
-
 }
