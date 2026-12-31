@@ -676,10 +676,10 @@ mod tests {
         let bytes = memory.encode_compressed().unwrap();
         let mut raw = decompress_bytes(&bytes, 1000).unwrap();
         raw.push(0);
-        assert_eq!(
+        assert!(matches!(
             UniverseMemory::decode_compressed(&compress_bytes(&raw), 1000),
             Err(LivingError::CorruptArchive)
-        );
+        ));
     }
     #[test]
     fn lattice_neighbourhood_has_26_interior_and_7_corner_neighbours() {
@@ -752,13 +752,13 @@ mod tests {
     }
     #[test]
     fn memory_capacity_and_archive_limits_are_enforced() {
-        assert_eq!(
+        assert!(matches!(
             UniverseMemory::new(MAX_MEMORY_RECORDS + 1),
             Err(LivingError::InvalidMemoryCapacity)
-        );
-        assert_eq!(
+        ));
+        assert!(matches!(
             UniverseMemory::decode_compressed(&[], MAX_ARCHIVE_BYTES + 1),
             Err(LivingError::ArchiveTooLarge)
-        );
+        ));
     }
 }
