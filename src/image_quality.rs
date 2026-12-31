@@ -85,7 +85,9 @@ pub fn finish_image(
     let settings = settings.validate()?;
     let width = image.width as usize;
     let height = image.height as usize;
-    let pixels = width.checked_mul(height).ok_or(ImageQualityError::ImageTooLarge)?;
+    let pixels = width
+        .checked_mul(height)
+        .ok_or(ImageQualityError::ImageTooLarge)?;
     if width == 0 || height == 0 || pixels > MAX_QUALITY_IMAGE_PIXELS {
         return Err(ImageQualityError::ImageTooLarge);
     }
@@ -115,8 +117,11 @@ pub fn finish_image(
             let noise = if settings.grain == 0.0 {
                 0.0
             } else {
-                let h = hash(settings.seed ^ (x as u64).wrapping_mul(0x9E37_79B9)
-                    ^ (y as u64).wrapping_mul(0xBF58_476D));
+                let h = hash(
+                    settings.seed
+                        ^ (x as u64).wrapping_mul(0x9E37_79B9)
+                        ^ (y as u64).wrapping_mul(0xBF58_476D),
+                );
                 ((h >> 40) as f32 / 16_777_215.0 - 0.5) * settings.grain * 255.0
             };
             let mut rgb = [0.0_f32; 3];
@@ -147,12 +152,16 @@ fn box_blur_rgb(source: &[u8], width: usize, height: usize) -> Vec<u8> {
             for oy in y.saturating_sub(1)..=(y + 1).min(height - 1) {
                 for ox in x.saturating_sub(1)..=(x + 1).min(width - 1) {
                     let i = (oy * width + ox) * 3;
-                    for c in 0..3 { sum[c] += source[i + c] as u32; }
+                    for c in 0..3 {
+                        sum[c] += source[i + c] as u32;
+                    }
                     count += 1;
                 }
             }
             let i = (y * width + x) * 3;
-            for c in 0..3 { out[i + c] = (sum[c] / count) as u8; }
+            for c in 0..3 {
+                out[i + c] = (sum[c] / count) as u8;
+            }
         }
     }
     out
@@ -171,7 +180,11 @@ mod tests {
 
     #[test]
     fn finishing_is_deterministic_and_preserves_dimensions() {
-        let mut a = GeneratedImage { width: 3, height: 2, rgb: vec![80; 18] };
+        let mut a = GeneratedImage {
+            width: 3,
+            height: 2,
+            rgb: vec![80; 18],
+        };
         let mut b = a.clone();
         finish_image(&mut a, ImageQuality::default()).unwrap();
         finish_image(&mut b, ImageQuality::default()).unwrap();
@@ -182,11 +195,20 @@ mod tests {
 
     #[test]
     fn zero_effects_preserve_flat_image() {
-        let mut image = GeneratedImage { width: 2, height: 2, rgb: vec![100; 12] };
+        let mut image = GeneratedImage {
+            width: 2,
+            height: 2,
+            rgb: vec![100; 12],
+        };
         let settings = ImageQuality {
-            contrast: 1.0, saturation: 1.0, gamma: 1.0,
-            sharpening: 0.0, vignette: 0.0, grain: 0.0,
-            exposure_stops: 0.0, seed: 1,
+            contrast: 1.0,
+            saturation: 1.0,
+            gamma: 1.0,
+            sharpening: 0.0,
+            vignette: 0.0,
+            grain: 0.0,
+            exposure_stops: 0.0,
+            seed: 1,
         };
         finish_image(&mut image, settings).unwrap();
         assert_eq!(image.rgb, vec![100; 12]);
@@ -194,21 +216,63 @@ mod tests {
 
     #[test]
     fn invalid_image_and_settings_are_rejected() {
-        let mut malformed = GeneratedImage { width: 2, height: 2, rgb: vec![0; 3] };
-        assert_eq!(finish_image(&mut malformed, ImageQuality::default()), Err(ImageQualityError::InvalidImage));
-        let mut image = GeneratedImage { width: 1, height: 1, rgb: vec![0; 3] };
-        let invalid = ImageQuality { gamma: 0.0, ..ImageQuality::default() };
-        assert_eq!(finish_image(&mut image, invalid), Err(ImageQualityError::InvalidSettings));
+        let mut malformed = GeneratedImage {
+            width: 2,
+            height: 2,
+            rgb: vec![0; 3],
+        };
+        assert_eq!(
+            finish_image(&mut malformed, ImageQuality::default()),
+            Err(ImageQualityError::InvalidImage)
+        );
+        let mut image = GeneratedImage {
+            width: 1,
+            height: 1,
+            rgb: vec![0; 3],
+        };
+        let invalid = ImageQuality {
+            gamma: 0.0,
+            ..ImageQuality::default()
+        };
+        assert_eq!(
+            finish_image(&mut image, invalid),
+            Err(ImageQualityError::InvalidSettings)
+        );
     }
 
     #[test]
     fn grain_changes_with_seed_but_is_repeatable() {
-        let mut a = GeneratedImage { width: 4, height: 4, rgb: vec![120; 48] };
+        let mut a = GeneratedImage {
+            width: 4,
+            height: 4,
+            rgb: vec![120; 48],
+        };
         let mut b = a.clone();
         let mut c = a.clone();
-        finish_image(&mut a, ImageQuality { seed: 1, ..ImageQuality::default() }).unwrap();
-        finish_image(&mut b, ImageQuality { seed: 1, ..ImageQuality::default() }).unwrap();
-        finish_image(&mut c, ImageQuality { seed: 2, ..ImageQuality::default() }).unwrap();
+        finish_image(
+            &mut a,
+            ImageQuality {
+                seed: 1,
+                ..ImageQuality::default()
+            },
+        )
+        .unwrap();
+        finish_image(
+            &mut b,
+            ImageQuality {
+                seed: 1,
+                ..ImageQuality::default()
+            },
+        )
+        .unwrap();
+        finish_image(
+            &mut c,
+            ImageQuality {
+                seed: 2,
+                ..ImageQuality::default()
+            },
+        )
+        .unwrap();
         assert_eq!(a, b);
         assert_ne!(a, c);
     }
