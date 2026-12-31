@@ -1,0 +1,42 @@
+name: DYNO BOX generated media smoke test
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generate-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build DYNO BOX
+        run: cargo build --release
+      - name: Generate image with DYNO BOX
+        run: cargo run --release -- image dyno-output.bmp 512 512 "sunset mountain lake"
+      - name: Generate video with DYNO BOX
+        run: cargo run --release -- video dyno-video.gif 256 144 12 12 "sunset mountain lake"
+      - name: Verify image and video containers
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          image = Path("dyno-output.bmp").read_bytes()
+          video = Path("dyno-video.gif").read_bytes()
+          assert image[:2] == b"BM", "DYNO image output is not a BMP"
+          assert int.from_bytes(image[18:22], "little") == 512
+          assert int.from_bytes(image[22:26], "little") == 512
+          assert video[:6] == b"GIF89a", "DYNO video output is not GIF89a"
+          assert video[-1] == 0x3B, "GIF trailer is missing"
+          assert video.count(b"\x21\xF9\x04") == 12, "Expected 12 animation frames"
+          print(f"Verified DYNO BMP: {len(image)} bytes")
+          print(f"Verified DYNO GIF: {len(video)} bytes, 12 frames")
+          PY
+      - name: Upload actual DYNO-generated outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: dyno-box-generated-media
+          path: |
+            dyno-output.bmp
+            dyno-video.gif
+          retention-days: 7
