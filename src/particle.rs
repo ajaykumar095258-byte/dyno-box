@@ -27,7 +27,9 @@ impl Default for ParticleProperties {
 
 impl ParticleProperties {
     pub fn new() -> Self {
-        Self { values: BTreeMap::new() }
+        Self {
+            values: BTreeMap::new(),
+        }
     }
     pub fn len(&self) -> usize {
         self.values.len()
