@@ -9,6 +9,7 @@ use std::fmt;
 
 mod field;
 pub mod generation;
+pub mod animation_engine;
 pub mod image_engine;
 pub mod language;
 mod learning;
@@ -22,6 +23,12 @@ pub mod video_engine;
 pub use field::{
     FieldConfig, FieldError, FieldSample, MultiFieldSample, NumericField, MAX_FIELD_FREQUENCY,
     MAX_FIELD_OCTAVES,
+};
+pub use animation_engine::{
+    AnimationError, AnimationFrame, AnimationFrameIter, AnimationSpec, AnimationTimeline,
+    Easing, Keyframe, MotionTrack, SampledObject, SceneObject, ShapeKind, Transform,
+    MAX_ANIMATION_DURATION_MS, MAX_ANIMATION_FPS, MAX_KEYFRAMES_PER_TRACK,
+    MAX_SCENE_OBJECTS, MIN_ANIMATION_DURATION_MS,
 };
 pub use generation::{
     encode_gif_frames, generate_html_app, generate_obj_heightfield, render_gif, render_image,
