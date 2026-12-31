@@ -282,38 +282,35 @@ pub fn advance_universe_cycle(
     delta_time: f64,
     policy: SelfOrganizationPolicy,
 ) -> Result<UniverseCycleReport, UniverseCycleError> {
-    let pulse = clock.advance()?;
+    // Stage every mutable subsystem so any error leaves the complete cycle unchanged.
+    let mut staged_clock = *clock;
+    let mut staged_universe = universe.clone();
+    let mut staged_memory = memory.as_ref().map(|store| (***store).clone());
+
+    let pulse = staged_clock.advance()?;
     let simulated = pulse.due[0];
-    if simulated {
-        universe.step(delta_time)?;
-    }
+    if simulated { staged_universe.step(delta_time)?; }
 
     let organization = if pulse.due[1] {
-        Some(self_organize(universe, core, policy)?)
-    } else {
-        None
-    };
+        Some(self_organize(&mut staged_universe, core, policy)?)
+    } else { None };
 
     let mut snapshots_recorded = 0;
     if pulse.due[2] {
-        if let Some(memory) = memory {
-            let mut staged = memory.clone();
-            snapshots_recorded = staged.remember_active(universe)?;
-            *memory = staged;
+        if let Some(store) = staged_memory.as_mut() {
+            snapshots_recorded = store.remember_active(&staged_universe)?;
         }
     }
     let integrity = if pulse.due[3] {
-        Some(audit_universe(universe))
-    } else {
-        None
-    };
-    Ok(UniverseCycleReport {
-        pulse,
-        simulated,
-        organization,
-        snapshots_recorded,
-        integrity,
-    })
+        Some(audit_universe(&staged_universe))
+    } else { None };
+
+    *clock = staged_clock;
+    *universe = staged_universe;
+    if let (Some(target), Some(staged)) = (memory, staged_memory) {
+        *target = staged;
+    }
+    Ok(UniverseCycleReport { pulse, simulated, organization, snapshots_recorded, integrity })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -469,4 +466,19 @@ mod tests {
         assert_eq!(report.pruned_connections, 1);
         assert_eq!(universe.connection_count(), 0);
     }
+    #[test]
+    fn failed_scheduled_cycle_rolls_back_clock_and_universe() {
+        let core = NumericCore::new(12);
+        let mut universe = ParticleUniverse::new(core);
+        universe.activate(4).unwrap();
+        let before = universe.get(4).unwrap().clone();
+        let mut clock = MultiScaleClock::new([1, 2, 4, 8]).unwrap();
+        let policy = SelfOrganizationPolicy::new(0.1, 0.0, 0.0, false, 0.1).unwrap();
+        assert!(advance_universe_cycle(
+            &mut clock, &mut universe, &core, None, f64::NAN, policy,
+        ).is_err());
+        assert_eq!(clock.tick(), 0);
+        assert_eq!(universe.get(4).unwrap(), &before);
+    }
+
 }
