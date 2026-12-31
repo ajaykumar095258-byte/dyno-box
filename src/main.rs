@@ -1,6 +1,6 @@
 use dyno_box::{
-    render_native_image, generate_video_from_prompt, lattice_capacity, NumericCore,
-    NumericField, MAX_LOGICAL_PARTICLES, NUMERIC_DIMENSIONS,
+    generate_video_from_prompt, render_native_image, lattice_capacity, NumericCore, NumericField,
+    MAX_LOGICAL_PARTICLES, NUMERIC_DIMENSIONS,
 };
 use std::{env, fs, process};
 
@@ -20,34 +20,21 @@ fn main() {
         }
         return;
     }
-
     let core = NumericCore::new(0xD1_0B_0A_01);
     let address = MAX_LOGICAL_PARTICLES - 1;
-    let coordinate = core
-        .address_to_coordinate(address)
-        .expect("last logical address must be valid");
-    let vector = core
-        .coordinate_vector(address)
-        .expect("last logical address must have a deterministic vector");
-    let value = core
-        .generated_value(address)
-        .expect("last logical address must have a deterministic value");
-
+    let coordinate = core.address_to_coordinate(address).expect("last address is valid");
+    let vector = core.coordinate_vector(address).expect("last address vector is valid");
+    let value = core.generated_value(address).expect("last address value is valid");
     println!("DYNO BOX — Phase 01 Numeric Core");
     println!("logical addresses: {MAX_LOGICAL_PARTICLES}");
     println!("cubic lattice side: 46,416");
     println!("physical lattice address capacity: {}", lattice_capacity());
     println!("last address: {address}");
-    println!(
-        "last address coordinate: ({}, {}, {})",
-        coordinate.x, coordinate.y, coordinate.z
-    );
+    println!("last address coordinate: ({}, {}, {})", coordinate.x, coordinate.y, coordinate.z);
     println!("generated value: {value:?}");
     println!("deterministic dimensions: {NUMERIC_DIMENSIONS}");
     println!("first 4 coordinates: {:?}", &vector[..4]);
 }
-
-fn field_seed(_field: &NumericField) -> u64 { 0xD1_0B_0A_01 }
 
 fn run_image_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     if args.len() < 4 {
@@ -57,10 +44,8 @@ fn run_image_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> 
     let width: u32 = args[1].parse()?;
     let height: u32 = args[2].parse()?;
     let prompt = args[3..].join(" ");
-    let field = NumericField::new(0xD1_0B_0A_01);
-    let report = render_native_image(&prompt, width, height, field_seed(&field))?;
-    let bmp = report.encode_bmp()?;
-    fs::write(output, bmp)?;
+    let report = render_native_image(&prompt, width, height, 0xD1_0B_0A_01)?;
+    fs::write(output, report.encode_bmp()?)?;
     println!("DYNO BOX image generated: {output}");
     println!("renderer: {}; field samples: {}", report.renderer, report.field_samples);
     println!("size: {}x{}", report.image.width, report.image.height);
@@ -69,9 +54,7 @@ fn run_image_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> 
 
 fn run_video_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     if args.len() < 6 {
-        return Err(
-            "usage: dyno-box video <output.gif> <width> <height> <frames> <fps> <prompt...>".into(),
-        );
+        return Err("usage: dyno-box video <output.gif> <width> <height> <frames> <fps> <prompt...>".into());
     }
     let output = &args[0];
     let width: u32 = args[1].parse()?;
@@ -80,18 +63,11 @@ fn run_video_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> 
     let fps: u8 = args[4].parse()?;
     let prompt = args[5..].join(" ");
     let report = generate_video_from_prompt(
-        &NumericField::new(0xD1_0B_0A_01),
-        &prompt,
-        width,
-        height,
-        frames,
-        fps,
+        &NumericField::new(0xD1_0B_0A_01), &prompt, width, height, frames, fps,
     )?;
     fs::write(output, report.gif)?;
     println!("DYNO BOX video generated: {output}");
-    println!(
-        "size: {}x{}; frames: {}; fps: {}; duration: {} ms",
-        report.width, report.height, report.frame_count, report.fps, report.duration_ms
-    );
+    println!("size: {}x{}; frames: {}; fps: {}; duration: {} ms",
+        report.width, report.height, report.frame_count, report.fps, report.duration_ms);
     Ok(())
 }
