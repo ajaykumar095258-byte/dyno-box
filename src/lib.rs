@@ -1,4 +1,4 @@
-//! DYNO BOX Phase 01: deterministic numeric foundation.
+//! DYNO BOX numerical foundation and sparse particle dynamics.
 //!
 //! This module defines a compact logical address space and deterministic,
 //! on-demand numerical coordinates. It does not allocate 100 trillion
@@ -6,6 +6,10 @@
 
 use std::error::Error;
 use std::fmt;
+
+mod particle;
+
+pub use particle::{ParticleError, ParticleState, ParticleUniverse, ParticleUniverseConfig, DEFAULT_MAX_ACTIVE_PARTICLES, MAX_TIME_STEP};
 
 pub const MAX_LOGICAL_PARTICLES: u64 = 100_000_000_000_000;
 pub const LATTICE_SIDE: u32 = 46_416;
