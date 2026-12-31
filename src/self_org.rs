@@ -68,7 +68,6 @@ pub fn self_organize(
                 &mut next, core, *address, policy.initial_link_strength,
             ) {
                 Ok(count) => report.new_connections += count,
-                Err(OrganizationError::Particle(ParticleError::ConnectionCapacityReached)) => {}
                 Err(crate::LivingError::Particle(ParticleError::ConnectionCapacityReached)) => {}
                 Err(error) => return Err(OrganizationError::Living(error)),
             }
