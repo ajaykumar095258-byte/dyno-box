@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 pub const PATTERN_FEATURES: usize = 16;
 pub const MAX_PATTERN_CAPACITY: usize = 100_000;
 pub const MAX_PATTERN_QUERY_RESULTS: usize = 1_024;
+pub const MAX_PATTERN_BATCH: usize = 4_096;
 const MAGIC: &[u8; 4] = b"DYP1";
 const MAX_ARCHIVE_BYTES: usize = 64 * 1024 * 1024;
 
@@ -39,7 +40,7 @@ pub struct PatternMatch {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PatternCandidate { pub address: u64, pub distance: f64, pub similarity: f64 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct PatternLearningReport { pub examined: usize, pub created: usize, pub updated: usize, pub evicted: usize }
+pub struct PatternLearningReport { pub examined: usize, pub remaining: usize, pub created: usize, pub updated: usize, pub evicted: usize }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct ConsolidationReport { pub examined_pairs: usize, pub merged: usize }
 
@@ -92,21 +93,18 @@ impl PatternMemory {
             self.tick = next_tick;
             return Ok(to_match(p, gap));
         }
-        let mut evicted = false;
+        let id = self.next_id;
+        let next_id = id.checked_add(1).ok_or(PatternError::IdOverflow)?;
         if self.prototypes.len() >= self.max_patterns {
             let oldest = self.prototypes.values().min_by_key(|p| (p.last_seen_tick, p.id))
                 .map(|p| p.id).ok_or(PatternError::InvalidCapacity)?;
             self.prototypes.remove(&oldest);
-            evicted = true;
         }
-        let id = self.next_id;
-        let next_id = id.checked_add(1).ok_or(PatternError::IdOverflow)?;
         let p = PatternPrototype { id, features: descriptor.features, observations: 1, last_seen_tick: next_tick };
         let result = to_match(&p, 0.0);
         self.prototypes.insert(id, p);
         self.next_id = next_id;
         self.tick = next_tick;
-        let _ = evicted;
         Ok(result)
     }
 
@@ -121,6 +119,13 @@ impl PatternMemory {
     }
 
     pub fn consolidate(&mut self, threshold: f64) -> Result<ConsolidationReport, PatternError> {
+        let mut staged = self.clone();
+        let report = staged.consolidate_inner(threshold)?;
+        *self = staged;
+        Ok(report)
+    }
+
+    fn consolidate_inner(&mut self, threshold: f64) -> Result<ConsolidationReport, PatternError> {
         if !threshold.is_finite() || !(0.0..=2.0).contains(&threshold) { return Err(PatternError::InvalidPolicy); }
         let ids: Vec<u64> = self.prototypes.keys().copied().collect();
         let mut removed = Vec::new();
@@ -234,14 +239,16 @@ pub fn learn_active_patterns(memory: &mut PatternMemory, universe: &ParticleUniv
     policy.validate()?;
     let mut staged = memory.clone();
     let mut report = PatternLearningReport::default();
-    for (address, _) in universe.iter() {
+    for (address, _) in universe.iter().take(MAX_PATTERN_BATCH) {
         let descriptor = describe_particle(universe, field, *address)?;
-        let before = staged.len();
+        let nearest = staged.search(descriptor.features, 1)?.first().copied();
+        let matched = nearest.is_some_and(|item| item.distance <= policy.match_threshold);
+        if !matched && staged.len() == staged.max_patterns() { report.evicted += 1; }
         let _ = staged.observe(descriptor, policy)?;
         report.examined += 1;
-        if staged.len() > before { report.created += 1; } else { report.updated += 1; }
+        if matched { report.updated += 1; } else { report.created += 1; }
     }
-    report.evicted = report.created.saturating_sub(staged.len().saturating_sub(memory.len()));
+    report.remaining = universe.active_count().saturating_sub(report.examined);
     *memory = staged;
     Ok(report)
 }
