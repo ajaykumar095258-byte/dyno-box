@@ -5,8 +5,7 @@
 //! The output is a short GIF preview; it is not a semantic story/video model.
 use crate::{
     encode_gif_frames, finish_image, render_image, GeneratedImage, GenerationError, ImageQuality,
-    NumericField, MAX_VIDEO_EDGE,
-    MAX_VIDEO_FRAMES,
+    NumericField, MAX_VIDEO_EDGE, MAX_VIDEO_FRAMES,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
