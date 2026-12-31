@@ -88,6 +88,12 @@ pub struct FieldSample {
     pub gradient: [f64; 3],
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MultiFieldSample {
+    /// Four independently seeded scalar channels, each with its own gradient.
+    pub channels: [FieldSample; 4],
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct NumericField {
     seed: u64,
@@ -113,6 +119,16 @@ impl NumericField {
 
     pub fn config(&self) -> FieldConfig {
         self.config
+    }
+
+    /// Samples four deterministic, decorrelated channels without storing a field volume.
+    pub fn sample_channels(&self, position: [f64; 3]) -> Result<MultiFieldSample, FieldError> {
+        let mut channels = [FieldSample { potential: 0.0, gradient: [0.0; 3] }; 4];
+        for (index, channel) in channels.iter_mut().enumerate() {
+            let seed = self.seed ^ (index as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+            *channel = Self::with_config(seed, self.config)?.sample(position)?;
+        }
+        Ok(MultiFieldSample { channels })
     }
 
     pub fn sample(&self, position: [f64; 3]) -> Result<FieldSample, FieldError> {
