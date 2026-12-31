@@ -231,3 +231,14 @@ The repository now has offline procedural output primitives driven by the origin
 - **Application structure:** escaped, self-contained HTML starter-page generation.
 
 These are real, testable procedural generators, not semantic prompt-to-image/video systems. They do not yet provide natural-language intent understanding, realistic learned visual styles, speech/music composition, MP4 encoding, rigged 3D assets, or complete app source generation. Phase 15 language intelligence and those advanced generation capabilities remain separate work; the project must not label them complete until implemented and evaluated.
+
+
+### Offline bilingual language layer
+
+A bounded English/Hindi response layer can:
+- answer greetings and thanks;
+- evaluate explicitly requested arithmetic using the reasoning evaluator;
+- retrieve exact facts stored by the application;
+- clearly identify unsupported requests instead of inventing answers.
+
+It is not open-domain language intelligence, does not understand arbitrary prompts, and has no broad world knowledge. A genuine general-purpose language system still requires a trained architecture, a suitable original training corpus, extensive evaluation and hardware-aware training/inference work.
