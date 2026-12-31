@@ -1,11 +1,18 @@
 use dyno_box::{
-    generate_image_from_prompt, lattice_capacity, NumericCore, NumericField, MAX_LOGICAL_PARTICLES,
-    NUMERIC_DIMENSIONS,
+    generate_image_from_prompt, generate_video_from_prompt, lattice_capacity, NumericCore,
+    NumericField, MAX_LOGICAL_PARTICLES, NUMERIC_DIMENSIONS,
 };
 use std::{env, fs, process};
 
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
+    if args.first().is_some_and(|arg| arg == "video") {
+        if let Err(error) = run_video_command(&args[1..]) {
+            eprintln!("Video generation failed: {error}");
+            process::exit(2);
+        }
+        return;
+    }
     if args.first().is_some_and(|arg| arg == "image") {
         if let Err(error) = run_image_command(&args[1..]) {
             eprintln!("Image generation failed: {error}");
@@ -56,5 +63,35 @@ fn run_image_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> 
     println!("scene: {:?}; style: {:?}", report.scene, report.style);
     println!("elements: {}", report.detected_elements.join(", "));
     println!("size: {}x{}", report.image.width, report.image.height);
+    Ok(())
+}
+
+fn run_video_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
+    if args.len() < 6 {
+        return Err(
+            "usage: dyno-box video <output.gif> <width> <height> <frames> <fps> <prompt...>"
+                .into(),
+        );
+    }
+    let output = &args[0];
+    let width: u32 = args[1].parse()?;
+    let height: u32 = args[2].parse()?;
+    let frames: usize = args[3].parse()?;
+    let fps: u8 = args[4].parse()?;
+    let prompt = args[5..].join(" ");
+    let report = generate_video_from_prompt(
+        &NumericField::new(0xD1_0B_0A_01),
+        &prompt,
+        width,
+        height,
+        frames,
+        fps,
+    )?;
+    fs::write(output, report.gif)?;
+    println!("DYNO BOX video generated: {output}");
+    println!(
+        "size: {}x{}; frames: {}; fps: {}; duration: {} ms",
+        report.width, report.height, report.frame_count, report.fps, report.duration_ms
+    );
     Ok(())
 }
