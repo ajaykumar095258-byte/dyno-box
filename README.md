@@ -239,3 +239,15 @@ These are real, testable procedural generators and a small bilingual command/fac
 The new `image_engine` accepts a bounded English/Hindi prompt and creates a composed raster scene using DYNO's own numerical field, deterministic prompt hashing, scene grammar and raster primitives. Supported scene concepts currently include sunset/sunrise, night/moon/stars, mountains, lake/river/sea, forest/trees and house; simple, natural and dreamlike palette directions are recognized. The output is an RGB image and can be exported as BMP.
 
 This is a working offline procedural text-to-scene generator, not a trained diffusion or transformer model. It does not yet understand arbitrary objects, photorealism, complex relationships, typography, user reference images, inpainting or unrestricted prompts. Unsupported prompts return a typed error instead of silently fabricating a result.
+
+
+### Generate an image from a prompt
+
+Build and run the offline prompt-guided image engine:
+
+```bash
+cargo run --release -- image output.bmp 512 512 "sunset mountain lake"
+cargo run --release -- image night.bmp 512 512 "रात में चाँद और पहाड़"
+```
+
+The command writes a BMP file in the current directory and prints the scene/style/elements selected by the deterministic prompt grammar. Supported vocabulary is documented in the image engine source; unknown concepts return a clear error.
