@@ -17,11 +17,19 @@ mod pattern;
 pub mod reasoning;
 mod self_org;
 
-pub use generation::{generate_html_app, generate_obj_heightfield, render_gif, render_image, render_wav, AudioSpec, GeneratedImage, GenerationError, MAX_AUDIO_DURATION_MS, MAX_AUDIO_SAMPLE_RATE, MAX_IMAGE_EDGE, MAX_IMAGE_PIXELS, MAX_MESH_SEGMENTS, MAX_VIDEO_EDGE, MAX_VIDEO_FRAMES};
-pub use language::{Language, LanguageEngine, LanguageError, LanguageResponse, ResponseKind, MAX_LANGUAGE_ANSWER_BYTES, MAX_LANGUAGE_FACTS, MAX_LANGUAGE_INPUT_BYTES, MAX_LANGUAGE_KEY_BYTES};
 pub use field::{
     FieldConfig, FieldError, FieldSample, MultiFieldSample, NumericField, MAX_FIELD_FREQUENCY,
     MAX_FIELD_OCTAVES,
+};
+pub use generation::{
+    generate_html_app, generate_obj_heightfield, render_gif, render_image, render_wav, AudioSpec,
+    GeneratedImage, GenerationError, MAX_AUDIO_DURATION_MS, MAX_AUDIO_SAMPLE_RATE, MAX_IMAGE_EDGE,
+    MAX_IMAGE_PIXELS, MAX_MESH_SEGMENTS, MAX_VIDEO_EDGE, MAX_VIDEO_FRAMES,
+};
+pub use language::{
+    Language, LanguageEngine, LanguageError, LanguageResponse, ResponseKind,
+    MAX_LANGUAGE_ANSWER_BYTES, MAX_LANGUAGE_FACTS, MAX_LANGUAGE_INPUT_BYTES,
+    MAX_LANGUAGE_KEY_BYTES,
 };
 
 pub use learning::{
