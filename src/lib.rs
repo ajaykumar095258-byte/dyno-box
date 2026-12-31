@@ -29,12 +29,16 @@ pub use particle::{
     ParticleUniverseConfig, DEFAULT_MAX_ACTIVE_PARTICLES, MAX_CONNECTIONS_PER_PARTICLE,
     MAX_PARTICLE_PROPERTIES, MAX_PROPERTY_KEY_BYTES, MAX_TIME_STEP,
 };
-pub use reasoning::{evaluate_expression, Comparison, Conclusion, InferenceRule, InferenceStep, Premise, Reasoner, ReasoningError, ReasoningReport, MAX_EXPRESSION_BYTES, MAX_REASONING_FACTS, MAX_REASONING_KEY_BYTES, MAX_REASONING_PREMISES, MAX_REASONING_ROUNDS, MAX_REASONING_RULES};
 pub use pattern::{
     describe_particle, learn_active_patterns, rank_active_by_pattern, ConsolidationReport,
     PatternCandidate, PatternDescriptor, PatternError, PatternLearningPolicy,
     PatternLearningReport, PatternMatch, PatternMemory, PatternPrototype, MAX_PATTERN_BATCH,
     MAX_PATTERN_CAPACITY, MAX_PATTERN_QUERY_RESULTS, PATTERN_FEATURES,
+};
+pub use reasoning::{
+    evaluate_expression, Comparison, Conclusion, InferenceRule, InferenceStep, Premise, Reasoner,
+    ReasoningError, ReasoningReport, MAX_EXPRESSION_BYTES, MAX_REASONING_FACTS,
+    MAX_REASONING_KEY_BYTES, MAX_REASONING_PREMISES, MAX_REASONING_ROUNDS, MAX_REASONING_RULES,
 };
 pub use self_org::{
     advance_universe_cycle, audit_universe, repair_dangling_connections, self_organize, ClockPulse,
