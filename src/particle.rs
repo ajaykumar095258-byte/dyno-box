@@ -5,7 +5,7 @@ pub const DEFAULT_MAX_ACTIVE_PARTICLES: usize = 100_000;
 pub const MAX_TIME_STEP: f64 = 0.1;
 pub const MAX_PARTICLE_PROPERTIES: usize = 32;
 pub const MAX_PROPERTY_KEY_BYTES: usize = 32;
-pub const MAX_CONNECTIONS_PER_PARTICLE: usize = 16;
+pub const MAX_CONNECTIONS_PER_PARTICLE: usize = 26;
 const DAMPING: f64 = 0.995;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -328,6 +328,25 @@ impl ParticleUniverse {
         state.validate()?;
         self.active.insert(address, state);
         Ok(self.active.get(&address).expect("particle was inserted"))
+    }
+
+    /// Restores a previously validated state into the sparse active set.
+    pub fn restore_state(&mut self, state: ParticleState) -> Result<(), ParticleError> {
+        state.validate()?;
+        if state.identity.address >= self.core.config().logical_particle_count {
+            return Err(ParticleError::Numeric(NumericError::AddressOutOfRange));
+        }
+        if state.identity != self.identity(state.identity.address)? {
+            return Err(ParticleError::InvalidState);
+        }
+        if self.active.contains_key(&state.identity.address) {
+            return Err(ParticleError::AlreadyActive);
+        }
+        if self.active.len() >= self.config.max_active_particles {
+            return Err(ParticleError::ActiveCapacityReached);
+        }
+        self.active.insert(state.identity.address, state);
+        Ok(())
     }
 
     pub fn set_property(
