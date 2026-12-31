@@ -328,6 +328,17 @@ impl ParticleUniverse {
             return Err(ParticleError::InvalidTimeStep);
         }
         let snapshot = self.active.clone();
+        let mut coupling = BTreeMap::<u64, (f64, usize)>::new();
+        for (&(first, second), &weight) in &self.connections {
+            let first_value = snapshot.get(&first).ok_or(ParticleError::InvalidConnection)?.value;
+            let second_value = snapshot.get(&second).ok_or(ParticleError::InvalidConnection)?.value;
+            let first_entry = coupling.entry(first).or_insert((0.0, 0));
+            first_entry.0 += (second_value - first_value) * weight;
+            first_entry.1 += 1;
+            let second_entry = coupling.entry(second).or_insert((0.0, 0));
+            second_entry.0 += (first_value - second_value) * weight;
+            second_entry.1 += 1;
+        }
         let mut next = snapshot.clone();
         for (address, state) in &mut next {
             let field = self.core.coordinate_vector(*address)?;
@@ -340,19 +351,10 @@ impl ParticleUniverse {
                 speed_squared += state.velocity[axis] * state.velocity[axis];
             }
             state.energy = 0.5 * speed_squared;
-            let mut coupling = 0.0;
-            let mut degree = 0usize;
-            for (&(a, b), &weight) in &self.connections {
-                let neighbour = if a == *address { Some(b) } else if b == *address { Some(a) } else { None };
-                if let Some(other) = neighbour {
-                    if let Some(other_state) = snapshot.get(&other) {
-                        coupling += (other_state.value - snapshot[address].value) * weight;
-                        degree += 1;
-                    }
-                }
-            }
-            if degree > 0 {
-                state.value = (state.value + (coupling / degree as f64) * delta_time * 0.05).clamp(0.0, 1.0);
+            if let Some((influence, degree)) = coupling.get(address) {
+                state.value = (state.value
+                    + (influence / *degree as f64) * delta_time * 0.05)
+                    .clamp(0.0, 1.0);
             }
             state.age = state.age.checked_add(1).ok_or(ParticleError::AgeOverflow)?;
             state.validate()?;
