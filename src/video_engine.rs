@@ -111,7 +111,7 @@ fn animate_frame(
                 .round() as i32;
 
             if has_water && y > horizon {
-                let depth = (y - horizon) as f64 / (height - horizon).max(1) as f64;
+                let depth = (y - horizon) as f64 / (height as i32 - horizon).max(1) as f64;
                 let ripple = (y as f64 * 0.19 + wave_phase * 1.7).sin() * (1.0 + depth * 2.8);
                 source_x += ripple.round() as i32;
             }
