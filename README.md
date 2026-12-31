@@ -119,3 +119,13 @@ The 100-trillion logical address space is still virtual. Only active particles c
 - Storage remains sparse and bounded by configured memory records; the 500 MB whole-application target still requires a separate measured release-size audit.
 
 Part B automated validation includes Rust formatting, Clippy, unit/integration tests, and an optimized release build in GitHub Actions.
+
+### Part B performance benchmark
+
+Run the deterministic CPU benchmark with:
+
+```bash
+cargo bench --bench part_b
+```
+
+It reports adaptive activation throughput, snapshot recording time, compressed archive size, compression time, and decompression time on the current machine.
