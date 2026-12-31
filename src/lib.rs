@@ -27,7 +27,7 @@ pub use pattern::{
     describe_particle, learn_active_patterns, rank_active_by_pattern, ConsolidationReport,
     PatternCandidate, PatternDescriptor, PatternError, PatternLearningPolicy,
     PatternLearningReport, PatternMatch, PatternMemory, PatternPrototype, MAX_PATTERN_CAPACITY,
-    MAX_PATTERN_QUERY_RESULTS, PATTERN_FEATURES,
+    MAX_PATTERN_BATCH, MAX_PATTERN_QUERY_RESULTS, PATTERN_FEATURES,
 };
 pub use particle::{
     ParticleError, ParticleIdentity, ParticleProperties, ParticleState, ParticleUniverse,
