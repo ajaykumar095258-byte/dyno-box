@@ -85,7 +85,9 @@ impl ParticleUniverseConfig {
         if max_active_particles == 0 {
             return Err(ParticleError::ActiveCapacityReached);
         }
-        Ok(Self { max_active_particles })
+        Ok(Self {
+            max_active_particles,
+        })
     }
 }
 
@@ -146,9 +148,7 @@ impl ParticleUniverse {
         let vector = self.core.coordinate_vector(address)?;
         let generated = self.core.generated_value(address)?;
         let value = match generated {
-            crate::NumericValue::Unsigned(number) => {
-                number as f64 / u64::MAX as f64
-            }
+            crate::NumericValue::Unsigned(number) => number as f64 / u64::MAX as f64,
             _ => return Err(ParticleError::InvalidState),
         };
 
@@ -200,4 +200,3 @@ impl ParticleUniverse {
         self.active = next;
         Ok(())
     }
-}
