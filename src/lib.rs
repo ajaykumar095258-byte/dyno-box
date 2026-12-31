@@ -9,6 +9,7 @@ use std::fmt;
 
 mod field;
 mod living;
+mod learning;
 mod particle;
 mod pattern;
 pub mod reasoning;
@@ -19,6 +20,7 @@ pub use field::{
     MAX_FIELD_OCTAVES,
 };
 
+pub use learning::{LearningConfig, LearningCore, LearningError, TrainingReport, TrainingSample, MAX_LEARNING_PARAMETERS, MAX_TRAINING_BATCH};
 pub use living::{
     adaptive_activate, compress_bytes, connect_active_lattice_neighbours, decompress_bytes,
     lattice_neighbours, ActivationPolicy, ActivationReport, CompressionError, LivingError,
