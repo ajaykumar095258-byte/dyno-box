@@ -20,7 +20,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith("/files/"):
             name = self.path.split("?",1)[0].removeprefix("/files/")
-            if not re.fullmatch(r"[a-f0-9]{32}\\.(bmp|gif)", name):
+            if not re.fullmatch(r"[a-f0-9]{32}\.(bmp|gif)", name):
                 self.send_error(404); return
             p = OUT / name
             if not p.is_file(): self.send_error(404); return
@@ -39,7 +39,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not prompt or len(prompt.encode("utf-8")) > 4096:
                     raise ValueError("Message must contain 1–4096 UTF-8 bytes.")
                 with FACTS_LOCK:
-                    match=re.fullmatch(r"remember:\\s*(.*?)\\s*=\\s*(.+)", prompt, re.I)
+                    match=re.fullmatch(r"remember:\s*(.*?)\s*=\s*(.+)", prompt, re.I)
                     if match:
                         question, answer = match.group(1).strip(), match.group(2).strip()
                         if not question or not answer or len(question.encode()) > 256 or len(answer.encode()) > 4096:
