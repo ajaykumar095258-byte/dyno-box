@@ -1,6 +1,16 @@
-use dyno_box::{lattice_capacity, NumericCore, MAX_LOGICAL_PARTICLES, NUMERIC_DIMENSIONS};
+use dyno_box::{generate_image_from_prompt, lattice_capacity, NumericCore, NumericField, MAX_LOGICAL_PARTICLES, NUMERIC_DIMENSIONS};
+use std::{env, fs, process};
 
 fn main() {
+    let args: Vec<String> = env::args().skip(1).collect();
+    if args.first().is_some_and(|arg| arg == "image") {
+        if let Err(error) = run_image_command(&args[1..]) {
+            eprintln!("Image generation failed: {error}");
+            process::exit(2);
+        }
+        return;
+    }
+
     let core = NumericCore::new(0xD1_0B_0A_01);
     let address = MAX_LOGICAL_PARTICLES - 1;
     let coordinate = core
@@ -25,4 +35,25 @@ fn main() {
     println!("generated value: {value:?}");
     println!("deterministic dimensions: {NUMERIC_DIMENSIONS}");
     println!("first 4 coordinates: {:?}", &vector[..4]);
+}
+
+}
+
+fn run_image_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
+    if args.len() < 4 {
+        return Err("usage: dyno-box image <output.bmp> <width> <height> <prompt...>".into());
+    }
+    let output = &args[0];
+    let width: u32 = args[1].parse()?;
+    let height: u32 = args[2].parse()?;
+    let prompt = args[3..].join(" ");
+    let field = NumericField::new(0xD1_0B_0A_01);
+    let report = generate_image_from_prompt(&field, &prompt, width, height)?;
+    let bmp = report.encode_bmp()?;
+    fs::write(output, bmp)?;
+    println!("DYNO BOX image generated: {output}");
+    println!("scene: {:?}; style: {:?}", report.scene, report.style);
+    println!("elements: {}", report.detected_elements.join(", "));
+    println!("size: {}x{}", report.image.width, report.image.height);
+    Ok(())
 }
