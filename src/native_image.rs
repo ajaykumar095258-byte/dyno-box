@@ -154,8 +154,12 @@ pub fn render_native_image(
     let mut image = GeneratedImage { width, height, rgb };
     finish_image(
         &mut image,
-        ImageQuality { seed: prompt_seed, ..ImageQuality::default() },
-    ).map_err(|_| NativeImageError::Field)?;
+        ImageQuality {
+            seed: prompt_seed,
+            ..ImageQuality::default()
+        },
+    )
+    .map_err(|_| NativeImageError::Field)?;
 
     Ok(NativeImageReport {
         image,
