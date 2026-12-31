@@ -159,7 +159,7 @@ fn normalize(input: &str) -> String {
     input
         .chars()
         .flat_map(char::to_lowercase)
-        .filter(|c| c.is_alphanumeric() || c.is_whitespace())
+        .filter(|c| !c.is_ascii_punctuation() && !c.is_whitespace() || c.is_whitespace())
         .collect::<String>()
         .split_whitespace()
         .collect::<Vec<_>>()
@@ -177,8 +177,8 @@ fn arithmetic_expression(input: &str) -> Option<&str> {
         "calculate ",
         "solve ",
         "what is ",
-        "गणना ",
         "गणना करो ",
+        "गणना ",
         "हल करो ",
         "कितना होगा ",
     ] {
