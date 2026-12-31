@@ -159,7 +159,7 @@ fn normalize(input: &str) -> String {
     input
         .chars()
         .flat_map(char::to_lowercase)
-        .filter(|c| !c.is_ascii_punctuation() && !c.is_whitespace() || c.is_whitespace())
+        .filter(|c| !c.is_ascii_punctuation())
         .collect::<String>()
         .split_whitespace()
         .collect::<Vec<_>>()
