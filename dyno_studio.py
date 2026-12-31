@@ -6,6 +6,7 @@ from pathlib import Path
 import json
 import re
 import subprocess
+import threading
 import uuid
 from urllib.parse import urlsplit
 
@@ -16,7 +17,13 @@ HTML = ROOT / "studio.html"
 MAX_REQUEST_BYTES = 8 * 1024
 MAX_U64 = (1 << 64) - 1
 MAX_U32 = (1 << 32) - 1
+MAX_CHAT_MESSAGE_BYTES = 4096
+MAX_CHAT_FACTS = 128
+MAX_FACT_QUESTION_BYTES = 256
+MAX_FACT_ANSWER_BYTES = 4096
 FILE_NAME = re.compile(r"[a-f0-9]{32}\.(?:bmp|gif)\Z")
+FACTS = {}
+FACTS_LOCK = threading.Lock()
 
 
 class BadRequest(ValueError):
@@ -162,6 +169,8 @@ class Handler(BaseHTTPRequestHandler):
                 )
             elif path == "/api/phase01/validate":
                 response = run_json_engine("validate")
+            elif path == "/api/chat":
+                response = self.handle_chat(data)
             elif path in ("/api/image", "/api/video"):
                 response = self.handle_media(path, data)
             else:
@@ -172,6 +181,39 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(400, {"error": str(exc)})
         except EngineError as exc:
             self.send_json(502, {"error": str(exc)})
+
+    def handle_chat(self, data):
+        message = data.get("message")
+        if not isinstance(message, str) or not message.strip():
+            raise BadRequest("Message must be a non-empty string.")
+        message = message.strip()
+        if len(message.encode("utf-8")) > MAX_CHAT_MESSAGE_BYTES:
+            raise BadRequest(
+                f"Message must contain at most {MAX_CHAT_MESSAGE_BYTES} UTF-8 bytes."
+            )
+
+        match = re.fullmatch(r"remember:\s*(.*?)\s*=\s*(.+)", message, re.IGNORECASE)
+        if match:
+            question, answer = match.group(1).strip(), match.group(2).strip()
+            if (
+                not question
+                or not answer
+                or len(question.encode("utf-8")) > MAX_FACT_QUESTION_BYTES
+                or len(answer.encode("utf-8")) > MAX_FACT_ANSWER_BYTES
+            ):
+                raise BadRequest("Saved fact exceeds its question or answer size limit.")
+            with FACTS_LOCK:
+                if question not in FACTS and len(FACTS) >= MAX_CHAT_FACTS:
+                    raise BadRequest(f"DYNO session memory is limited to {MAX_CHAT_FACTS} facts.")
+                FACTS[question] = answer
+            return {"reply": "Saved in DYNO session memory: " + question}
+
+        with FACTS_LOCK:
+            facts = tuple(FACTS.items())
+        args = ["chat", message]
+        for question, answer in facts:
+            args.extend(("--fact", question, answer))
+        return {"reply": run_engine(*args).strip()}
 
     def handle_media(self, path, data):
         prompt = data.get("prompt")

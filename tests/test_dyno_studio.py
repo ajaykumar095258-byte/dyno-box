@@ -112,6 +112,23 @@ class DynoStudioApiTests(unittest.TestCase):
         self.assertEqual(len(report["checks"]), report["passed"] + report["failed"])
         self.assertTrue(all(check["passed"] for check in report["checks"]))
 
+    def test_chat_uses_rust_language_engine_and_bridge_session_facts(self):
+        status, greeting = self.request_json("/api/chat", {"message": "नमस्ते"})
+        self.assertEqual(status, 200)
+        self.assertEqual(greeting["reply"], "नमस्ते! मैं आपकी क्या मदद कर सकता हूँ?")
+
+        status, saved = self.request_json(
+            "/api/chat",
+            {
+                "message": "remember: What is DYNO? = A numerical computing project."
+            },
+        )
+        self.assertEqual(status, 200)
+        self.assertIn("Saved", saved["reply"])
+        status, fact = self.request_json("/api/chat", {"message": "what is dyno"})
+        self.assertEqual(status, 200)
+        self.assertEqual(fact["reply"], "A numerical computing project.")
+
     def test_request_size_is_bounded(self):
         status, response = self.request_json(
             "/api/phase01/validate", {"padding": "x" * 9_000}

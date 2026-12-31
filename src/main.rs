@@ -1,12 +1,19 @@
 use dyno_box::{
-    generate_image_from_prompt, generate_video_from_prompt, lattice_capacity, LatticeCoordinate,
-    NumericCore, NumericField, UniverseConfig, LATTICE_SIDE, MAX_LOGICAL_ADDRESS,
-    MAX_LOGICAL_PARTICLES, NUMERIC_DIMENSIONS,
+    generate_image_from_prompt, generate_video_from_prompt, lattice_capacity, LanguageEngine,
+    LatticeCoordinate, NumericCore, NumericField, UniverseConfig, LATTICE_SIDE,
+    MAX_LOGICAL_ADDRESS, MAX_LOGICAL_PARTICLES, NUMERIC_DIMENSIONS,
 };
 use std::{env, fs, process};
 
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
+    if args.first().is_some_and(|arg| arg == "chat") {
+        if let Err(error) = run_chat_command(&args[1..]) {
+            eprintln!("Chat failed: {error}");
+            process::exit(2);
+        }
+        return;
+    }
     if args.first().is_some_and(|arg| {
         matches!(
             arg.as_str(),
@@ -149,6 +156,24 @@ fn run_numeric_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>
             return Err(format!("invalid arguments for `{command}` command").into());
         }
     }
+    Ok(())
+}
+
+fn run_chat_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
+    let input = args
+        .first()
+        .ok_or("usage: dyno-box chat <message> [--fact <question> <answer>]...")?;
+    let mut engine = LanguageEngine::new();
+    let mut index = 1;
+    while index < args.len() {
+        if args[index] != "--fact" || index + 2 >= args.len() {
+            return Err("facts must use --fact <question> <answer>".into());
+        }
+        engine.remember(&args[index + 1], &args[index + 2])?;
+        index += 3;
+    }
+    let response = engine.respond(input)?;
+    println!("{}", response.text);
     Ok(())
 }
 

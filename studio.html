@@ -74,8 +74,6 @@
     .hidden { display: none; }
     .chatlog { min-height: 150px; max-height: 380px; overflow: auto; background: #0a1220; border-radius: 10px; padding: 14px; white-space: pre-wrap; }
     .status { color: #9bb9e9; }
-    .checks { padding-left: 20px; }
-    .checks li { margin: 7px 0; }
     @media (prefers-color-scheme: light) {
       :root { background: #f4f7fc; color: #172235; }
       header, nav { border-color: #d4dcea; }
@@ -161,9 +159,9 @@
       </section>
 
       <section id="chat" class="hidden">
-        <div class="eyebrow">Browser-local demo</div>
+        <div class="eyebrow">Native language layer</div>
         <h1>Chat with DYNO</h1>
-        <p>A small browser-local demo for greetings, arithmetic and facts saved in this page session.</p>
+        <p>Chat requests run through DYNO's Rust language engine. Session facts are held by the local bridge.</p>
         <div class="panel">
           <div class="chatlog" id="chatlog">DYNO: नमस्ते! गणना पूछें या कोई तथ्य याद करवाएँ।\n</div>
           <label for="message">Your message</label>
@@ -206,10 +204,10 @@
         <h1>DYNO engine status</h1>
         <div class="panel">
           <p><b>Studio backend</b></p>
-          <p>Phase 01 conversion and validation call the Rust numeric core. The media routes call DYNO's Rust image and video engines.</p>
+          <p>Phase 01 conversion and validation call the Rust numeric core. Chat calls DYNO's Rust language engine; session facts are held in the local bridge. Media routes call DYNO's Rust image and video engines.</p>
           <p><b>Also in the repository</b></p>
           <p>WAV synthesis · OBJ height-field mesh · HTML starter generation<br>Particle universe, sparse memory, pattern learning, symbolic reasoning and trainable linear layer</p>
-          <p class="hint">Media generation is procedural and offline, not a trained diffusion or open-domain language model. Chat above is a browser-local demo, not a Rust-backed service.</p>
+          <p class="hint">Media generation is procedural and offline, not a trained diffusion or open-domain language model.</p>
         </div>
       </section>
     </main>
@@ -324,10 +322,10 @@
           headers: { "Content-Type": "application/json" },
           body: "{}"
         });
-        const list = report.checks.map(check =>
+        const checks = report.checks.map(check =>
           `${check.passed ? "PASS" : "FAIL"} · ${check.name}`
         ).join("\n");
-        result.textContent = `${report.passed} passed · ${report.failed} failed\n${list}`;
+        result.textContent = `${report.passed} passed · ${report.failed} failed\n${checks}`;
       } catch (error) {
         result.textContent = `Verification could not run: ${error.message}`;
       } finally {
@@ -335,37 +333,28 @@
       }
     }
 
-    const facts = new Map();
-    function sendChat() {
+    async function sendChat() {
       const input = document.getElementById("message");
-      const question = input.value.trim();
-      if (!question) return;
+      const message = input.value.trim();
+      if (!message) return;
       const log = document.getElementById("chatlog");
-      log.textContent += `\nYOU: ${question}\n`;
-      let answer = "Browser-local demo: try a greeting, arithmetic, or a fact saved in this session.";
-      const remember = question.match(/^remember:\s*(.*?)\s*=\s*(.+)$/i);
-      if (remember) {
-        facts.set(remember[1].toLowerCase(), remember[2]);
-        answer = `Saved in this browser session: ${remember[1]}`;
-      } else if (facts.has(question.toLowerCase())) {
-        answer = facts.get(question.toLowerCase());
-      } else if (/^(hi|hello|hey|नमस्ते|नमस्कार)$/i.test(question)) {
-        answer = "नमस्ते! मैं आपकी क्या मदद कर सकता हूँ?";
-      } else {
-        const expression = question.replace(/^(calculate|solve|what is|गणना करो|गणना|हल करो|कितना होगा)\s*/i, "");
-        if (/^[0-9+*/().\s-]+$/.test(expression)) {
-          try {
-            const tokens = expression.match(/[0-9]+(?:\.[0-9]+)?|[()+*/-]/g);
-            if (tokens && tokens.join("") === expression.replace(/\s/g, "")) {
-              const value = Function('"use strict";return (' + expression + ')')();
-              if (Number.isFinite(value)) answer = `Result: ${value}`;
-            }
-          } catch {}
-        }
-      }
-      log.textContent += `DYNO: ${answer}\n`;
+      const button = document.getElementById("chatButton");
+      log.textContent += `\nYOU: ${message}\n`;
       input.value = "";
-      log.scrollTop = log.scrollHeight;
+      button.disabled = true;
+      try {
+        const response = await apiRequest("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message })
+        });
+        log.textContent += `DYNO: ${response.reply}\n`;
+      } catch (error) {
+        log.textContent += `DYNO ERROR: ${error.message}\n`;
+      } finally {
+        button.disabled = false;
+        log.scrollTop = log.scrollHeight;
+      }
     }
 
     async function generate(kind) {

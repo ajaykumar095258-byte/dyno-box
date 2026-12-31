@@ -44,8 +44,9 @@ stdlib bridge. The bridge passes validated arguments to the `dyno-box` process
 without a shell, caps JSON requests at 8 KiB, and keeps the existing image and
 video routes. The verification panel invokes the Rust CLI validation suite and
 displays its returned checks; it does not synthesize browser-side pass results.
-The chat panel remains a clearly labelled browser-local demo, not a Rust-backed
-chat endpoint.
+The chat panel also calls the Rust language engine. Facts explicitly saved in a
+chat session are held in bounded in-memory bridge state and supplied to the
+Rust engine on later requests; they are cleared when the bridge restarts.
 
 ### Usage
 
@@ -61,8 +62,9 @@ Open `http://127.0.0.1:8765` for the Studio. The JSON API includes
 `GET /api/health`, `GET /api/phase01/info`, `POST
 /api/phase01/address-to-coordinate` with `{"address":0}`, `POST
 /api/phase01/coordinate-to-address` with `{"x":0,"y":0,"z":0}`, and
-`POST /api/phase01/validate` with `{}`. Conversion requests call the Rust
-numeric core; out-of-range and malformed values return a JSON error response.
+`POST /api/phase01/validate` with `{}`. `POST /api/chat` accepts
+`{"message":"hello"}`. Conversion and chat requests call the Rust engines;
+out-of-range and malformed values return a JSON error response.
 
 ### Tests and measurement
 
