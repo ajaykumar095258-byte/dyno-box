@@ -360,9 +360,11 @@ mod tests {
         }
         let policy = SelfOrganizationPolicy::new(0.1, 0.01, 0.0, true, 0.2).unwrap();
         let report = self_organize(&mut universe, &core, policy).unwrap();
-        assert_eq!(report.new_connections, 4);
-        assert_eq!(report.adapted_connections, 4);
-        assert_eq!(report.final_connections, 4);
+        // The four selected neighbours also touch one another, so the
+        // full active local topology contains eight undirected edges.
+        assert_eq!(report.new_connections, 8);
+        assert_eq!(report.adapted_connections, 8);
+        assert_eq!(report.final_connections, 8);
         assert!(audit_universe(&universe).is_valid());
     }
 
