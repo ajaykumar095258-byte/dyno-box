@@ -16,10 +16,7 @@ fn main() {
     println!("DYNO BOX — Phase 01 Numeric Core");
     println!("logical addresses: {MAX_LOGICAL_PARTICLES}");
     println!("cubic lattice side: 46,416");
-    println!(
-        "physical lattice address capacity: {}",
-        lattice_capacity()
-    );
+    println!("physical lattice address capacity: {}", lattice_capacity());
     println!("last address: {address}");
     println!(
         "last address coordinate: ({}, {}, {})",
