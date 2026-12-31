@@ -9,6 +9,7 @@ use std::fmt;
 
 mod field;
 pub mod generation;
+pub mod image_engine;
 pub mod language;
 mod learning;
 mod living;
@@ -25,6 +26,10 @@ pub use generation::{
     generate_html_app, generate_obj_heightfield, render_gif, render_image, render_wav, AudioSpec,
     GeneratedImage, GenerationError, MAX_AUDIO_DURATION_MS, MAX_AUDIO_SAMPLE_RATE, MAX_IMAGE_EDGE,
     MAX_IMAGE_PIXELS, MAX_MESH_SEGMENTS, MAX_VIDEO_EDGE, MAX_VIDEO_FRAMES,
+};
+pub use image_engine::{
+    generate_image_from_prompt, ImageGenerationReport, ImagePromptError, ImageScene, ImageStyle,
+    MAX_IMAGE_PROMPT_BYTES,
 };
 pub use language::{
     Language, LanguageEngine, LanguageError, LanguageResponse, ResponseKind,
