@@ -10,6 +10,7 @@ use std::fmt;
 mod field;
 mod living;
 mod particle;
+mod self_org;
 
 pub use field::{
     FieldConfig, FieldError, FieldSample, MultiFieldSample, NumericField, MAX_FIELD_FREQUENCY,
@@ -20,6 +21,12 @@ pub use living::{
     adaptive_activate, compress_bytes, connect_active_lattice_neighbours, decompress_bytes,
     lattice_neighbours, ActivationPolicy, ActivationReport, CompressionError, LivingError,
     MemorySnapshot, UniverseMemory, MAX_ARCHIVE_BYTES, MAX_MEMORY_PROPERTIES, MAX_MEMORY_RECORDS,
+};
+pub use self_org::{
+    advance_universe_cycle, audit_universe, repair_dangling_connections, self_organize,
+    ClockPulse, IntegrityReport, MultiScaleClock, OrganizationError, OrganizationReport,
+    SelfOrganizationPolicy, UniverseCycleError, UniverseCycleReport, MAX_CONNECTION_DECAY,
+    MAX_LEARNING_RATE,
 };
 pub use particle::{
     ParticleError, ParticleIdentity, ParticleProperties, ParticleState, ParticleUniverse,
