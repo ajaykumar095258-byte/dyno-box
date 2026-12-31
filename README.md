@@ -61,3 +61,14 @@ The 100-trillion logical address space is still virtual. Only active particles c
 - Property keys and values are validated; NaN and infinity are rejected.
 - Properties support add, read, update, and remove operations and persist across simulation steps.
 - Existing sparse activation, active-particle limits, deterministic movement, and transactional updates remain supported.
+
+## Phase 04 — Adaptive Particle Connections
+
+- Active particles can form undirected weighted links; links are stored sparsely.
+- Link weights are finite and bounded to [-1, 1].
+- Links can be created, inspected from either endpoint, reweighted, and removed.
+- A particle can have at most 16 links, bounding graph memory and update cost.
+- Deactivation removes all incident links, preventing dangling endpoints.
+- Connected particles exchange a small weighted value influence during each simulation step.
+- Interactions use a pre-step snapshot and transactional update, so iteration order does not affect results.
+- Invalid endpoints, self-links, duplicate links, invalid weights, and degree overflow are rejected.
