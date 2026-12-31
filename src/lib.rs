@@ -12,7 +12,7 @@ mod particle;
 pub use particle::{
     ParticleError, ParticleIdentity, ParticleProperties, ParticleState, ParticleUniverse,
     ParticleUniverseConfig, DEFAULT_MAX_ACTIVE_PARTICLES, MAX_PARTICLE_PROPERTIES,
-    MAX_PROPERTY_KEY_BYTES, MAX_TIME_STEP,
+    MAX_CONNECTIONS_PER_PARTICLE, MAX_PROPERTY_KEY_BYTES, MAX_TIME_STEP,
 };
 
 pub const MAX_LOGICAL_PARTICLES: u64 = 100_000_000_000_000;
