@@ -26,6 +26,7 @@ pub enum ImagePromptError {
     UnsupportedPrompt,
     InvalidDimensions,
     Field,
+    Quality,
 }
 impl std::fmt::Display for ImagePromptError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -385,7 +386,9 @@ pub fn generate_image_from_prompt(
             [255, 185, 112],
         );
     }
-    let image = GeneratedImage { width, height, rgb };
+    let mut image = GeneratedImage { width, height, rgb };
+    crate::finish_image(&mut image, crate::ImageQuality::default())
+        .map_err(|_| ImagePromptError::Quality)?;
     Ok(ImageGenerationReport {
         scene,
         style,
