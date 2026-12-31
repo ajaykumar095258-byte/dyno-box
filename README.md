@@ -114,4 +114,6 @@ The 100-trillion logical address space is still virtual. Only active particles c
 - Adds a dependency-free PackBits-style run/literal codec.
 - Compressed memory archives round-trip all supported particle properties.
 - Decoder enforces output limits and rejects malformed, truncated, unsupported-version and trailing data.
+- Disk save/load is supported with a 500 MiB archive cap, metadata checked before reading, and flush-to-disk on save.
+- Memory record capacity is capped at 1,000,000 records; configured bounds prevent unbounded retention.
 - Storage remains sparse and bounded by configured memory records; the 500 MB whole-application target still requires a separate measured release-size audit.
