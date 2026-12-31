@@ -6,6 +6,8 @@ use crate::{
 use std::collections::{BTreeMap, VecDeque};
 
 pub const MAX_MEMORY_PROPERTIES: usize = crate::MAX_PARTICLE_PROPERTIES;
+pub const MAX_MEMORY_RECORDS: usize = 1_000_000;
+pub const MAX_ARCHIVE_BYTES: usize = 500 * 1024 * 1024;
 
 /// Returns all valid 26-neighbour lattice addresses (fewer at boundaries).
 pub fn lattice_neighbours(core: &NumericCore, address: u64) -> Result<Vec<u64>, LivingError> {
@@ -51,6 +53,9 @@ pub fn connect_active_lattice_neighbours(
 ) -> Result<usize, LivingError> {
     if universe.get(address).is_none() {
         return Err(LivingError::Particle(ParticleError::NotActive));
+    }
+    if !weight.is_finite() || !(-1.0..=1.0).contains(&weight) {
+        return Err(LivingError::Particle(ParticleError::InvalidConnection));
     }
     let existing: std::collections::BTreeSet<u64> = universe
         .connections(address)
@@ -153,7 +158,7 @@ pub struct UniverseMemory {
 }
 impl UniverseMemory {
     pub fn new(max_records: usize) -> Result<Self, LivingError> {
-        if max_records == 0 {
+        if max_records == 0 || max_records > MAX_MEMORY_RECORDS {
             return Err(LivingError::InvalidMemoryCapacity);
         }
         Ok(Self {
@@ -237,11 +242,39 @@ impl UniverseMemory {
     }
     pub fn encode_compressed(&self) -> Result<Vec<u8>, LivingError> {
         let raw = self.encode_raw()?;
-        Ok(compress_bytes(&raw))
+        let compressed = compress_bytes(&raw);
+        if compressed.len() > MAX_ARCHIVE_BYTES {
+            return Err(LivingError::ArchiveTooLarge);
+        }
+        Ok(compressed)
     }
     pub fn decode_compressed(bytes: &[u8], max_uncompressed: usize) -> Result<Self, LivingError> {
+        if bytes.len() > MAX_ARCHIVE_BYTES || max_uncompressed > MAX_ARCHIVE_BYTES {
+            return Err(LivingError::ArchiveTooLarge);
+        }
         let raw = decompress_bytes(bytes, max_uncompressed)?;
         Self::decode_raw(&raw)
+    }
+    /// Writes a compressed, versioned archive to disk and flushes it before returning.
+    pub fn save_to_path(&self, path: impl AsRef<std::path::Path>) -> Result<usize, LivingError> {
+        use std::io::Write;
+        let bytes = self.encode_compressed()?;
+        let mut file = std::fs::File::create(path).map_err(|_| LivingError::IoFailure)?;
+        file.write_all(&bytes).map_err(|_| LivingError::IoFailure)?;
+        file.sync_all().map_err(|_| LivingError::IoFailure)?;
+        Ok(bytes.len())
+    }
+    /// Loads an archive only after checking its on-disk size against the hard cap.
+    pub fn load_from_path(path: impl AsRef<std::path::Path>) -> Result<Self, LivingError> {
+        use std::io::Read;
+        let mut file = std::fs::File::open(path).map_err(|_| LivingError::IoFailure)?;
+        let size = file.metadata().map_err(|_| LivingError::IoFailure)?.len();
+        if size > MAX_ARCHIVE_BYTES as u64 {
+            return Err(LivingError::ArchiveTooLarge);
+        }
+        let mut bytes = Vec::with_capacity(size as usize);
+        file.read_to_end(&mut bytes).map_err(|_| LivingError::IoFailure)?;
+        Self::decode_compressed(&bytes, MAX_ARCHIVE_BYTES)
     }
     fn encode_raw(&self) -> Result<Vec<u8>, LivingError> {
         let mut out = Vec::new();
@@ -448,6 +481,8 @@ pub enum LivingError {
     SequenceOverflow,
     CorruptArchive,
     UnsupportedArchiveVersion,
+    ArchiveTooLarge,
+    IoFailure,
     Field(FieldError),
     Particle(ParticleError),
     Compression(CompressionError),
@@ -701,4 +736,23 @@ mod tests {
         let packed = compress_bytes(&data);
         assert_eq!(decompress_bytes(&packed, 1000).unwrap(), data);
     }
+    #[test]
+    fn memory_archive_persists_to_disk_and_loads_back() {
+        let mut universe = ParticleUniverse::new(NumericCore::new(19));
+        universe.activate(123).unwrap();
+        let mut memory = UniverseMemory::new(4).unwrap();
+        memory.remember(universe.get(123).unwrap()).unwrap();
+        let path = std::env::temp_dir().join(format!("dyno-box-memory-{}.dyb", std::process::id()));
+        let written = memory.save_to_path(&path).unwrap();
+        assert!(written > 0 && written <= MAX_ARCHIVE_BYTES);
+        let restored = UniverseMemory::load_from_path(&path).unwrap();
+        assert_eq!(restored.latest(123), memory.latest(123));
+        std::fs::remove_file(path).unwrap();
+    }
+    #[test]
+    fn memory_capacity_and_archive_limits_are_enforced() {
+        assert_eq!(UniverseMemory::new(MAX_MEMORY_RECORDS + 1), Err(LivingError::InvalidMemoryCapacity));
+        assert_eq!(UniverseMemory::decode_compressed(&[], MAX_ARCHIVE_BYTES + 1), Err(LivingError::ArchiveTooLarge));
+    }
+
 }
