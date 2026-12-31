@@ -307,7 +307,9 @@ pub fn advance_universe_cycle(
     }
     let integrity = if pulse.due[3] {
         Some(audit_universe(&staged_universe))
-    } else { None };
+    } else {
+        None
+    };
 
     *clock = staged_clock;
     *universe = staged_universe;
