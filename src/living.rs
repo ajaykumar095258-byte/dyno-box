@@ -273,7 +273,8 @@ impl UniverseMemory {
             return Err(LivingError::ArchiveTooLarge);
         }
         let mut bytes = Vec::with_capacity(size as usize);
-        file.read_to_end(&mut bytes).map_err(|_| LivingError::IoFailure)?;
+        file.read_to_end(&mut bytes)
+            .map_err(|_| LivingError::IoFailure)?;
         Self::decode_compressed(&bytes, MAX_ARCHIVE_BYTES)
     }
     fn encode_raw(&self) -> Result<Vec<u8>, LivingError> {
@@ -751,8 +752,13 @@ mod tests {
     }
     #[test]
     fn memory_capacity_and_archive_limits_are_enforced() {
-        assert_eq!(UniverseMemory::new(MAX_MEMORY_RECORDS + 1), Err(LivingError::InvalidMemoryCapacity));
-        assert_eq!(UniverseMemory::decode_compressed(&[], MAX_ARCHIVE_BYTES + 1), Err(LivingError::ArchiveTooLarge));
+        assert_eq!(
+            UniverseMemory::new(MAX_MEMORY_RECORDS + 1),
+            Err(LivingError::InvalidMemoryCapacity)
+        );
+        assert_eq!(
+            UniverseMemory::decode_compressed(&[], MAX_ARCHIVE_BYTES + 1),
+            Err(LivingError::ArchiveTooLarge)
+        );
     }
-
 }
