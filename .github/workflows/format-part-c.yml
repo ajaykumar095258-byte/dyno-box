@@ -1,0 +1,24 @@
+name: Format Part C Rust sources
+on:
+  push:
+    branches: [part-c-self-organizing-universe]
+permissions:
+  contents: write
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: part-c-self-organizing-universe
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Format Rust sources
+        run: cargo fmt --all
+      - name: Commit formatted sources
+        run: |
+          if git diff --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src
+          git commit -m "Format Part C Rust implementation"
+          git push origin HEAD:part-c-self-organizing-universe
