@@ -11,6 +11,7 @@ mod field;
 mod living;
 mod particle;
 mod pattern;
+pub mod reasoning;
 mod self_org;
 
 pub use field::{
@@ -28,6 +29,7 @@ pub use particle::{
     ParticleUniverseConfig, DEFAULT_MAX_ACTIVE_PARTICLES, MAX_CONNECTIONS_PER_PARTICLE,
     MAX_PARTICLE_PROPERTIES, MAX_PROPERTY_KEY_BYTES, MAX_TIME_STEP,
 };
+pub use reasoning::{evaluate_expression, Comparison, Conclusion, InferenceRule, InferenceStep, Premise, Reasoner, ReasoningError, ReasoningReport, MAX_EXPRESSION_BYTES, MAX_REASONING_FACTS, MAX_REASONING_KEY_BYTES, MAX_REASONING_PREMISES, MAX_REASONING_ROUNDS, MAX_REASONING_RULES};
 pub use pattern::{
     describe_particle, learn_active_patterns, rank_active_by_pattern, ConsolidationReport,
     PatternCandidate, PatternDescriptor, PatternError, PatternLearningPolicy,
