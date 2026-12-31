@@ -2,7 +2,7 @@ name: DYNO BOX Numeric Core
 
 on:
   push:
-    branches: [main, phase-01-numeric-core]
+    branches: [main, phase-01-numeric-core, phase-02-particle-dynamics]
   pull_request:
     branches: [main]
 

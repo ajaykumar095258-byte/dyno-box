@@ -38,3 +38,17 @@ cargo run --release
 - Core numerical operations work offline.
 - Numerical behaviour must be reproducible and tested.
 - Later capabilities are only considered complete after real implementation and verification.
+
+## Phase 02 — Sparse Particle Dynamics
+
+Phase 02 adds a bounded active-particle simulation over the Phase 01 logical universe:
+
+- Particles are materialized only when their logical address is activated.
+- Each active particle carries normalized 3D position, velocity, scalar value, kinetic energy, and age.
+- A deterministic field derived from the numeric core drives bounded motion.
+- Simulation steps are finite, bounded, deterministic, and transactional.
+- Positions wrap inside the normalized unit cube.
+- Active memory is capped (default: 100,000 particles) and configurable.
+- Particles can be inspected, advanced, and deactivated.
+
+The 100-trillion logical address space is still virtual. Only active particles consume per-particle memory; this phase does not simulate all 100 trillion simultaneously and does not yet implement self-created connections, learning, or media generation.
