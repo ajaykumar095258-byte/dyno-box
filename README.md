@@ -131,3 +131,36 @@ cargo bench --bench part_b
 It reports adaptive activation throughput, snapshot recording time, compressed archive size, compression time, and decompression time on the current machine.
 
 Part B includes automated tests and a CI-run CPU benchmark for activation, snapshot, and archive performance.
+
+
+# Part C — Self-Organizing Numerical Universe (Phases 11–15)
+
+## Phase 11 — Local topology formation
+- Active particles can establish links to already-active lattice neighbours through a single deterministic self-organization pass.
+- No inactive particle is implicitly materialized; per-particle degree remains capped at 26.
+- Capacity exhaustion is handled as a bounded skip, not an unbounded retry.
+
+## Phase 12 — Adaptive relationship plasticity
+- Existing edge weights adapt using a bounded Hebbian-style correlation of the two endpoint values.
+- Learning rate and decay are independently validated and capped.
+- Updated weights remain in [-1, 1]; configurable weak-edge pruning removes links below threshold.
+- Updates run against a staged universe clone and commit only on success.
+
+## Phase 13 — Multi-scale numerical clock
+- Four independent subsystem periods are driven by one deterministic monotonic tick.
+- Each tick reports which scales are due; zero periods and tick overflow are rejected.
+- No wall-clock or external timing service is required.
+
+## Phase 14 — Integrity audit and recovery
+- Audits particle state validity, dangling links, degree limits, and link-weight bounds.
+- Deterministic repair removes dangling links discoverable from active endpoints.
+- Corrupt particle state is reported rather than silently rewritten.
+
+## Phase 15 — Unified scheduled universe cycle
+- Scale 0: bounded particle dynamics step.
+- Scale 1: self-organizing topology and weight adaptation.
+- Scale 2: sparse memory snapshot.
+- Scale 3: integrity audit.
+- Snapshot writes are staged so a failed memory operation does not partially modify the existing memory store.
+
+Part C remains a numerical simulation and self-organizing graph system. It is not a trained general intelligence or a media-generation engine. The logical 100-trillion address space remains virtual; active particle counts and graph degree are bounded by configuration.
