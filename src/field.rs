@@ -131,8 +131,8 @@ impl NumericField {
             upper[axis] = (upper[axis] + GRADIENT_EPSILON).min(1.0);
             let distance = upper[axis] - lower[axis];
             if distance > 0.0 {
-                gradient[axis] =
-                    ((self.potential(upper) - self.potential(lower)) / distance).clamp(-4096.0, 4096.0);
+                gradient[axis] = ((self.potential(upper) - self.potential(lower)) / distance)
+                    .clamp(-4096.0, 4096.0);
             }
         }
         Ok(FieldSample {
@@ -147,8 +147,7 @@ impl NumericField {
         let mut total = 0.0;
         let mut normalizer = 0.0;
         for octave in 0..self.config.octaves {
-            let octave_seed = self.seed
-                ^ (octave as u64).wrapping_mul(0xD1B5_4A32_D192_ED03);
+            let octave_seed = self.seed ^ (octave as u64).wrapping_mul(0xD1B5_4A32_D192_ED03);
             total += value_noise(octave_seed, position, frequency) * amplitude;
             normalizer += amplitude;
             amplitude *= self.config.persistence;
@@ -252,7 +251,10 @@ mod tests {
         ] {
             let sample = field.sample(point).unwrap();
             assert!((-1.0..=1.0).contains(&sample.potential));
-            assert!(sample.gradient.iter().all(|v| v.is_finite() && v.abs() <= 4096.0));
+            assert!(sample
+                .gradient
+                .iter()
+                .all(|v| v.is_finite() && v.abs() <= 4096.0));
         }
     }
 
@@ -306,20 +308,14 @@ mod tests {
 
     #[test]
     fn octave_count_changes_multiscale_structure() {
-        let one = NumericField::with_config(
-            55,
-            FieldConfig::new(1, 3, 0.5, 1.0).unwrap(),
-        )
-        .unwrap()
-        .sample([0.27, 0.41, 0.63])
-        .unwrap();
-        let many = NumericField::with_config(
-            55,
-            FieldConfig::new(5, 3, 0.5, 1.0).unwrap(),
-        )
-        .unwrap()
-        .sample([0.27, 0.41, 0.63])
-        .unwrap();
+        let one = NumericField::with_config(55, FieldConfig::new(1, 3, 0.5, 1.0).unwrap())
+            .unwrap()
+            .sample([0.27, 0.41, 0.63])
+            .unwrap();
+        let many = NumericField::with_config(55, FieldConfig::new(5, 3, 0.5, 1.0).unwrap())
+            .unwrap()
+            .sample([0.27, 0.41, 0.63])
+            .unwrap();
         assert_ne!(one.potential, many.potential);
     }
 }
