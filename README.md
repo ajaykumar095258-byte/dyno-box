@@ -72,3 +72,14 @@ The 100-trillion logical address space is still virtual. Only active particles c
 - Connected particles exchange a small weighted value influence during each simulation step.
 - Interactions use a pre-step snapshot and transactional update, so iteration order does not affect results.
 - Invalid endpoints, self-links, duplicate links, invalid weights, and degree overflow are rejected.
+
+## Phase 05 — Multi-scale Numerical Field
+
+- Adds a deterministic scalar field reconstructed on demand from the universe seed.
+- Uses smooth trilinear value-noise sampling with up to 8 octaves.
+- Each octave doubles spatial frequency and scales amplitude by configurable persistence.
+- Returns a bounded scalar potential and a finite-difference 3D gradient.
+- Validates positions, octave count, base frequency, persistence, and field strength.
+- Stores only a seed and a compact configuration; no dense field volume or external assets are required.
+- Repeated samples with the same seed/configuration/position are reproducible.
+- Default configuration: 4 octaves, base frequency 4, persistence 0.5, strength 1.0.
