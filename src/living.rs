@@ -112,6 +112,7 @@ pub fn adaptive_activate(
     candidates: impl IntoIterator<Item = u64>,
     policy: ActivationPolicy,
 ) -> Result<ActivationReport, LivingError> {
+    let policy = ActivationPolicy::new(policy.minimum_abs_potential, policy.max_new_particles)?;
     let mut report = ActivationReport::default();
     for address in candidates {
         if report.activated >= policy.max_new_particles {
@@ -196,6 +197,14 @@ impl UniverseMemory {
             });
         self.record_count += 1;
         Ok(sequence)
+    }
+    /// Records one snapshot for every currently active particle.
+    pub fn remember_active(&mut self, universe: &ParticleUniverse) -> Result<usize, LivingError> {
+        let states: Vec<ParticleState> = universe.iter().map(|(_, state)| state.clone()).collect();
+        for state in &states {
+            self.remember(state)?;
+        }
+        Ok(states.len())
     }
     pub fn latest(&self, address: u64) -> Option<&MemorySnapshot> {
         self.records.get(&address).and_then(VecDeque::back)
@@ -761,4 +770,28 @@ mod tests {
             Err(LivingError::ArchiveTooLarge)
         ));
     }
+    #[test]
+    fn remember_active_captures_the_current_sparse_universe() {
+        let mut universe = ParticleUniverse::new(NumericCore::new(2));
+        universe.activate(7).unwrap();
+        universe.activate(9).unwrap();
+        let mut memory = UniverseMemory::new(10).unwrap();
+        assert_eq!(memory.remember_active(&universe).unwrap(), 2);
+        assert_eq!(memory.len(), 2);
+        assert!(memory.latest(7).is_some());
+        assert!(memory.latest(9).is_some());
+    }
+    #[test]
+    fn adaptive_activation_revalidates_public_policy_fields() {
+        let core = NumericCore::new(1);
+        let field = NumericField::new(1);
+        let mut universe = ParticleUniverse::new(core);
+        let invalid = ActivationPolicy { minimum_abs_potential: f64::NAN, max_new_particles: 2 };
+        assert!(matches!(
+            adaptive_activate(&mut universe, &core, &field, 0..2, invalid),
+            Err(LivingError::InvalidPolicy)
+        ));
+        assert_eq!(universe.active_count(), 0);
+    }
+
 }
