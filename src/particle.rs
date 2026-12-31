@@ -1,16 +1,78 @@
-//! Sparse, deterministic on-demand particle activation and evolution.
-//!
-//! Logical addresses can span 100 trillion identities, while only explicitly
-//! activated particles occupy memory. This is a bounded simulation, not a
-//! claim that all logical particles move simultaneously.
-
+use crate::{NumericCore, NumericError, NumericValue};
 use std::collections::BTreeMap;
-
-use crate::{NumericCore, NumericError};
 
 pub const DEFAULT_MAX_ACTIVE_PARTICLES: usize = 100_000;
 pub const MAX_TIME_STEP: f64 = 0.1;
+pub const MAX_PARTICLE_PROPERTIES: usize = 32;
+pub const MAX_PROPERTY_KEY_BYTES: usize = 32;
 const DAMPING: f64 = 0.995;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ParticleIdentity {
+    pub address: u64,
+    /// Deterministic identifier signature; not a cryptographic credential.
+    pub signature: [u64; 2],
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ParticleProperties {
+    values: BTreeMap<String, NumericValue>,
+}
+
+impl Default for ParticleProperties {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ParticleProperties {
+    pub fn new() -> Self {
+        Self {
+            values: BTreeMap::new(),
+        }
+    }
+    pub fn len(&self) -> usize {
+        self.values.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.values.is_empty()
+    }
+    pub fn get(&self, key: &str) -> Option<NumericValue> {
+        self.values.get(key).copied()
+    }
+    pub fn iter(&self) -> impl Iterator<Item = (&str, NumericValue)> {
+        self.values
+            .iter()
+            .map(|(key, value)| (key.as_str(), *value))
+    }
+    pub fn set(
+        &mut self,
+        key: &str,
+        value: NumericValue,
+    ) -> Result<Option<NumericValue>, ParticleError> {
+        validate_property_key(key)?;
+        value.validate().map_err(ParticleError::Numeric)?;
+        if !self.values.contains_key(key) && self.values.len() >= MAX_PARTICLE_PROPERTIES {
+            return Err(ParticleError::PropertyCapacityReached);
+        }
+        Ok(self.values.insert(key.to_owned(), value))
+    }
+    pub fn remove(&mut self, key: &str) -> Option<NumericValue> {
+        self.values.remove(key)
+    }
+}
+
+fn validate_property_key(key: &str) -> Result<(), ParticleError> {
+    if key.is_empty()
+        || key.len() > MAX_PROPERTY_KEY_BYTES
+        || !key
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"_.-".contains(&b))
+    {
+        return Err(ParticleError::InvalidPropertyKey);
+    }
+    Ok(())
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ParticleError {
@@ -21,55 +83,64 @@ pub enum ParticleError {
     NotActive,
     ActiveCapacityReached,
     AgeOverflow,
+    InvalidPropertyKey,
+    PropertyCapacityReached,
 }
-
 impl From<NumericError> for ParticleError {
     fn from(error: NumericError) -> Self {
         Self::Numeric(error)
     }
 }
-
 impl std::fmt::Display for ParticleError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Numeric(error) => write!(f, "{error}"),
+            Self::Numeric(e) => write!(f, "{e}"),
             Self::InvalidTimeStep => write!(f, "time step must be finite and in (0, 0.1]"),
-            Self::InvalidState => write!(f, "particle state contains a non-finite value"),
+            Self::InvalidState => write!(f, "particle state contains an invalid value"),
             Self::AlreadyActive => write!(f, "particle is already active"),
             Self::NotActive => write!(f, "particle is not active"),
             Self::ActiveCapacityReached => write!(f, "active particle capacity reached"),
             Self::AgeOverflow => write!(f, "particle age counter overflow"),
+            Self::InvalidPropertyKey => write!(
+                f,
+                "property key must be 1-32 lowercase ASCII characters, digits, '.', '_' or '-'"
+            ),
+            Self::PropertyCapacityReached => write!(f, "particle property capacity reached"),
         }
     }
 }
-
 impl std::error::Error for ParticleError {}
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ParticleState {
-    pub address: u64,
-    /// Wrapped normalized position in the unit cube.
+    pub identity: ParticleIdentity,
     pub position: [f64; 3],
-    /// Per-axis velocity in normalized lattice units per simulation step.
     pub velocity: [f64; 3],
-    /// Deterministic scalar carried by this particle.
     pub value: f64,
-    /// Accumulated kinetic energy.
     pub energy: f64,
-    /// Number of successful simulation steps.
     pub age: u64,
+    pub properties: ParticleProperties,
 }
-
 impl ParticleState {
+    pub fn address(&self) -> u64 {
+        self.identity.address
+    }
     pub fn validate(&self) -> Result<(), ParticleError> {
-        if self.position.iter().any(|v| !v.is_finite())
+        if self
+            .position
+            .iter()
+            .any(|v| !v.is_finite() || !(0.0..1.0).contains(v))
             || self.velocity.iter().any(|v| !v.is_finite())
             || !self.value.is_finite()
             || !self.energy.is_finite()
-            || self.position.iter().any(|v| !(0.0..1.0).contains(v))
             || self.energy < 0.0
+            || self.properties.len() > MAX_PARTICLE_PROPERTIES
         {
             return Err(ParticleError::InvalidState);
+        }
+        for (key, value) in self.properties.iter() {
+            validate_property_key(key)?;
+            value.validate().map_err(ParticleError::Numeric)?;
         }
         Ok(())
     }
@@ -79,7 +150,6 @@ impl ParticleState {
 pub struct ParticleUniverseConfig {
     pub max_active_particles: usize,
 }
-
 impl ParticleUniverseConfig {
     pub fn new(max_active_particles: usize) -> Result<Self, ParticleError> {
         if max_active_particles == 0 {
@@ -97,7 +167,6 @@ pub struct ParticleUniverse {
     config: ParticleUniverseConfig,
     active: BTreeMap<u64, ParticleState>,
 }
-
 impl ParticleUniverse {
     pub fn new(core: NumericCore) -> Self {
         Self::with_config(
@@ -107,7 +176,6 @@ impl ParticleUniverse {
             },
         )
     }
-
     pub fn with_config(core: NumericCore, config: ParticleUniverseConfig) -> Self {
         Self {
             core,
@@ -115,24 +183,33 @@ impl ParticleUniverse {
             active: BTreeMap::new(),
         }
     }
-
     pub fn active_count(&self) -> usize {
         self.active.len()
     }
-
     pub fn max_active_particles(&self) -> usize {
         self.config.max_active_particles
     }
-
     pub fn get(&self, address: u64) -> Option<&ParticleState> {
         self.active.get(&address)
     }
-
     pub fn iter(&self) -> impl Iterator<Item = (&u64, &ParticleState)> {
         self.active.iter()
     }
 
-    /// Materializes exactly one logical particle from its deterministic address.
+    pub fn identity(&self, address: u64) -> Result<ParticleIdentity, ParticleError> {
+        if address >= self.core.config().logical_particle_count {
+            return Err(ParticleError::Numeric(NumericError::AddressOutOfRange));
+        }
+        let seed = self.core.seed();
+        Ok(ParticleIdentity {
+            address,
+            signature: [
+                crate::splitmix64(seed ^ address.wrapping_mul(0xA24B_AED4_963E_E407)),
+                crate::splitmix64(seed.rotate_left(23) ^ address ^ 0xD1B5_4A32_D192_ED03),
+            ],
+        })
+    }
+
     pub fn activate(&mut self, address: u64) -> Result<&ParticleState, ParticleError> {
         if address >= self.core.config().logical_particle_count {
             return Err(ParticleError::Numeric(NumericError::AddressOutOfRange));
@@ -143,18 +220,15 @@ impl ParticleUniverse {
         if self.active.len() >= self.config.max_active_particles {
             return Err(ParticleError::ActiveCapacityReached);
         }
-
         let coordinate = self.core.address_to_coordinate(address)?;
         let vector = self.core.coordinate_vector(address)?;
-        let generated = self.core.generated_value(address)?;
-        let value = match generated {
-            crate::NumericValue::Unsigned(number) => number as f64 / u64::MAX as f64,
+        let value = match self.core.generated_value(address)? {
+            NumericValue::Unsigned(n) => n as f64 / u64::MAX as f64,
             _ => return Err(ParticleError::InvalidState),
         };
-
         let side = crate::LATTICE_SIDE as f64;
         let state = ParticleState {
-            address,
+            identity: self.identity(address)?,
             position: [
                 coordinate.x as f64 / side,
                 coordinate.y as f64 / side,
@@ -164,23 +238,46 @@ impl ParticleUniverse {
             value,
             energy: 0.0,
             age: 0,
+            properties: ParticleProperties::new(),
         };
         state.validate()?;
         self.active.insert(address, state);
         Ok(self.active.get(&address).expect("particle was inserted"))
     }
 
+    pub fn set_property(
+        &mut self,
+        address: u64,
+        key: &str,
+        value: NumericValue,
+    ) -> Result<Option<NumericValue>, ParticleError> {
+        self.active
+            .get_mut(&address)
+            .ok_or(ParticleError::NotActive)?
+            .properties
+            .set(key, value)
+    }
+    pub fn remove_property(
+        &mut self,
+        address: u64,
+        key: &str,
+    ) -> Result<Option<NumericValue>, ParticleError> {
+        validate_property_key(key)?;
+        Ok(self
+            .active
+            .get_mut(&address)
+            .ok_or(ParticleError::NotActive)?
+            .properties
+            .remove(key))
+    }
     pub fn deactivate(&mut self, address: u64) -> Result<ParticleState, ParticleError> {
         self.active.remove(&address).ok_or(ParticleError::NotActive)
     }
 
-    /// Advances only active particles. The update is transactional: if any
-    /// candidate state is invalid, no particle is changed for this step.
     pub fn step(&mut self, delta_time: f64) -> Result<(), ParticleError> {
         if !delta_time.is_finite() || delta_time <= 0.0 || delta_time > MAX_TIME_STEP {
             return Err(ParticleError::InvalidTimeStep);
         }
-
         let mut next = self.active.clone();
         for (address, state) in &mut next {
             let field = self.core.coordinate_vector(*address)?;

@@ -52,3 +52,12 @@ Phase 02 adds a bounded active-particle simulation over the Phase 01 logical uni
 - Particles can be inspected, advanced, and deactivated.
 
 The 100-trillion logical address space is still virtual. Only active particles consume per-particle memory; this phase does not simulate all 100 trillion simultaneously and does not yet implement self-created connections, learning, or media generation.
+
+## Phase 03 — Particle Identity and Properties
+
+- Every activated particle receives a stable two-word identity signature derived from the universe seed and logical address.
+- Identity is reproducible after deactivation/reactivation; signatures are identifiers, not cryptographic credentials.
+- Each particle supports up to 32 named typed numeric properties (signed, unsigned, decimal, complex).
+- Property keys and values are validated; NaN and infinity are rejected.
+- Properties support add, read, update, and remove operations and persist across simulation steps.
+- Existing sparse activation, active-particle limits, deterministic movement, and transactional updates remain supported.
