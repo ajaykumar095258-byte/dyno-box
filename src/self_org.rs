@@ -493,5 +493,4 @@ mod tests {
         assert_eq!(clock.tick(), 0);
         assert_eq!(universe.get(4).unwrap(), &before);
     }
-
 }
