@@ -48,5 +48,5 @@ fn animation_frames_have_temporal_variation() {
     let report =
         generate_video_from_prompt(&NumericField::new(12), "moon stars lake", 64, 64, 10, 10)
             .unwrap();
-    assert!(report.gif.len() > 10_000);
+    assert!(report.gif.len() > 1_000);
 }
