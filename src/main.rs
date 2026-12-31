@@ -69,8 +69,7 @@ fn run_image_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> 
 fn run_video_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     if args.len() < 6 {
         return Err(
-            "usage: dyno-box video <output.gif> <width> <height> <frames> <fps> <prompt...>"
-                .into(),
+            "usage: dyno-box video <output.gif> <width> <height> <frames> <fps> <prompt...>".into(),
         );
     }
     let output = &args[0];

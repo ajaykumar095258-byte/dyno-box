@@ -42,7 +42,9 @@ pub fn generate_video_from_prompt(
         || height > MAX_VIDEO_EDGE
         || (width as usize)
             .checked_mul(height as usize)
-            .map_or(true, |pixels| pixels > (MAX_VIDEO_EDGE * MAX_VIDEO_EDGE) as usize)
+            .map_or(true, |pixels| {
+                pixels > (MAX_VIDEO_EDGE * MAX_VIDEO_EDGE) as usize
+            })
         || !(2..=MAX_VIDEO_FRAMES).contains(&frame_count)
         || fps == 0
         || fps > 30
@@ -54,7 +56,15 @@ pub fn generate_video_from_prompt(
         .map_err(VideoGenerationError::Prompt)?;
     let lower = prompt.to_lowercase();
     let has_water = [
-        "lake", "river", "ocean", "sea", "water", "झील", "नदी", "समुद्र", "पानी",
+        "lake",
+        "river",
+        "ocean",
+        "sea",
+        "water",
+        "झील",
+        "नदी",
+        "समुद्र",
+        "पानी",
     ]
     .iter()
     .any(|term| lower.contains(term));
@@ -65,12 +75,7 @@ pub fn generate_video_from_prompt(
     let mut frames = Vec::with_capacity(frame_count);
     for frame_index in 0..frame_count {
         let phase = frame_index as f64 / (frame_count - 1) as f64;
-        frames.push(animate_frame(
-            &scene.image,
-            phase,
-            has_water,
-            has_night,
-        ));
+        frames.push(animate_frame(&scene.image, phase, has_water, has_night));
     }
     let gif = encode_gif_frames(&frames, fps).map_err(VideoGenerationError::Generation)?;
     Ok(VideoGenerationReport {
@@ -100,19 +105,14 @@ fn animate_frame(
 
     for y in 0..height as i32 {
         for x in 0..width as i32 {
-            let mut source_x = ((x as f64 - width as f64 / 2.0) / zoom
-                + width as f64 / 2.0
-                - pan_x)
+            let mut source_x = ((x as f64 - width as f64 / 2.0) / zoom + width as f64 / 2.0 - pan_x)
                 .round() as i32;
-            let source_y = ((y as f64 - height as f64 / 2.0) / zoom
-                + height as f64 / 2.0
-                - pan_y)
+            let source_y = ((y as f64 - height as f64 / 2.0) / zoom + height as f64 / 2.0 - pan_y)
                 .round() as i32;
 
             if has_water && y > horizon {
                 let depth = (y - horizon) as f64 / (height - horizon).max(1) as f64;
-                let ripple = (y as f64 * 0.19 + wave_phase * 1.7).sin()
-                    * (1.0 + depth * 2.8);
+                let ripple = (y as f64 * 0.19 + wave_phase * 1.7).sin() * (1.0 + depth * 2.8);
                 source_x += ripple.round() as i32;
             }
             source_x = source_x.clamp(0, width as i32 - 1);
@@ -125,8 +125,9 @@ fn animate_frame(
                 0.985 + 0.015 * (wave_phase).sin()
             };
             for channel in 0..3 {
-                rgb[dst + channel] =
-                    (source.rgb[src + channel] as f64 * pulse).round().clamp(0.0, 255.0) as u8;
+                rgb[dst + channel] = (source.rgb[src + channel] as f64 * pulse)
+                    .round()
+                    .clamp(0.0, 255.0) as u8;
             }
         }
     }

@@ -10,7 +10,6 @@ use std::fmt;
 mod field;
 pub mod generation;
 pub mod image_engine;
-pub mod video_engine;
 pub mod language;
 mod learning;
 mod living;
@@ -18,17 +17,18 @@ mod particle;
 mod pattern;
 pub mod reasoning;
 mod self_org;
+pub mod video_engine;
 
 pub use field::{
     FieldConfig, FieldError, FieldSample, MultiFieldSample, NumericField, MAX_FIELD_FREQUENCY,
     MAX_FIELD_OCTAVES,
 };
 pub use generation::{
-    generate_html_app, generate_obj_heightfield, render_gif, render_image, render_wav, AudioSpec,
-    encode_gif_frames, GeneratedImage, GenerationError, MAX_AUDIO_DURATION_MS, MAX_AUDIO_SAMPLE_RATE, MAX_IMAGE_EDGE,
-    MAX_IMAGE_PIXELS, MAX_MESH_SEGMENTS, MAX_VIDEO_EDGE, MAX_VIDEO_FRAMES,
+    encode_gif_frames, generate_html_app, generate_obj_heightfield, render_gif, render_image,
+    render_wav, AudioSpec, GeneratedImage, GenerationError, MAX_AUDIO_DURATION_MS,
+    MAX_AUDIO_SAMPLE_RATE, MAX_IMAGE_EDGE, MAX_IMAGE_PIXELS, MAX_MESH_SEGMENTS, MAX_VIDEO_EDGE,
+    MAX_VIDEO_FRAMES,
 };
-pub use video_engine::{generate_video_from_prompt, VideoGenerationError, VideoGenerationReport};
 pub use image_engine::{
     generate_image_from_prompt, ImageGenerationReport, ImagePromptError, ImageScene, ImageStyle,
     MAX_IMAGE_PROMPT_BYTES,
@@ -38,6 +38,7 @@ pub use language::{
     MAX_LANGUAGE_ANSWER_BYTES, MAX_LANGUAGE_FACTS, MAX_LANGUAGE_INPUT_BYTES,
     MAX_LANGUAGE_KEY_BYTES,
 };
+pub use video_engine::{generate_video_from_prompt, VideoGenerationError, VideoGenerationReport};
 
 pub use learning::{
     LearningConfig, LearningCore, LearningError, TrainingReport, TrainingSample,

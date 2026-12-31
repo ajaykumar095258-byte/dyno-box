@@ -220,10 +220,7 @@ pub fn render_gif(
 }
 
 /// Encode same-sized RGB frames as a looping GIF89a animation.
-pub fn encode_gif_frames(
-    frames: &[GeneratedImage],
-    fps: u8,
-) -> Result<Vec<u8>, GenerationError> {
+pub fn encode_gif_frames(frames: &[GeneratedImage], fps: u8) -> Result<Vec<u8>, GenerationError> {
     if !(2..=MAX_VIDEO_FRAMES).contains(&frames.len()) || fps == 0 || fps > 30 {
         return Err(GenerationError::InvalidVideoSpec);
     }
@@ -239,9 +236,10 @@ pub fn encode_gif_frames(
         .checked_mul(height as usize)
         .and_then(|pixels| pixels.checked_mul(3))
         .ok_or(GenerationError::OutputTooLarge)?;
-    if frames.iter().any(|frame| {
-        frame.width != width || frame.height != height || frame.rgb.len() != expected
-    }) {
+    if frames
+        .iter()
+        .any(|frame| frame.width != width || frame.height != height || frame.rgb.len() != expected)
+    {
         return Err(GenerationError::InvalidVideoSpec);
     }
 
@@ -273,9 +271,7 @@ pub fn encode_gif_frames(
         let indexed: Vec<u8> = frame
             .rgb
             .chunks_exact(3)
-            .map(|pixel| {
-                (pixel[0] & 0xE0) | ((pixel[1] & 0xE0) >> 3) | (pixel[2] >> 6)
-            })
+            .map(|pixel| (pixel[0] & 0xE0) | ((pixel[1] & 0xE0) >> 3) | (pixel[2] >> 6))
             .collect();
         let compressed = gif_lzw(&indexed);
         for chunk in compressed.chunks(255) {
