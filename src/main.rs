@@ -1,5 +1,5 @@
 use dyno_box::{
-    generate_image_from_prompt, generate_video_from_prompt, lattice_capacity, NumericCore,
+    render_native_image, generate_video_from_prompt, lattice_capacity, NumericCore,
     NumericField, MAX_LOGICAL_PARTICLES, NUMERIC_DIMENSIONS,
 };
 use std::{env, fs, process};
@@ -47,7 +47,7 @@ fn main() {
     println!("first 4 coordinates: {:?}", &vector[..4]);
 }
 
-fn run_image_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
+fn field_seed(_field: &NumericField) -> u64 { 0xD1_0B_0A_01 }\n\nfn run_image_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     if args.len() < 4 {
         return Err("usage: dyno-box image <output.bmp> <width> <height> <prompt...>".into());
     }
@@ -56,7 +56,7 @@ fn run_image_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> 
     let height: u32 = args[2].parse()?;
     let prompt = args[3..].join(" ");
     let field = NumericField::new(0xD1_0B_0A_01);
-    let report = generate_image_from_prompt(&field, &prompt, width, height)?;
+    let report = render_native_image(&prompt, width, height, field_seed(&field))?;
     let bmp = report.encode_bmp()?;
     fs::write(output, bmp)?;
     println!("DYNO BOX image generated: {output}");
