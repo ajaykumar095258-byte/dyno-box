@@ -3,6 +3,7 @@
 
 use crate::{
     connect_active_lattice_neighbours, NumericCore, ParticleError, ParticleUniverse,
+    UniverseMemory,
 };
 use std::collections::BTreeSet;
 
@@ -185,6 +186,62 @@ pub fn repair_dangling_connections(universe: &mut ParticleUniverse) -> usize {
     repaired
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct UniverseCycleReport {
+    pub pulse: ClockPulse,
+    pub simulated: bool,
+    pub organization: Option<OrganizationReport>,
+    pub snapshots_recorded: usize,
+    pub integrity: Option<IntegrityReport>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum UniverseCycleError {
+    Organization(OrganizationError),
+    Particle(ParticleError),
+    Memory(crate::LivingError),
+}
+impl From<OrganizationError> for UniverseCycleError {
+    fn from(value: OrganizationError) -> Self { Self::Organization(value) }
+}
+impl From<ParticleError> for UniverseCycleError {
+    fn from(value: ParticleError) -> Self { Self::Particle(value) }
+}
+impl From<crate::LivingError> for UniverseCycleError {
+    fn from(value: crate::LivingError) -> Self { Self::Memory(value) }
+}
+
+/// Runs a deterministic scheduled cycle. Scale 0 advances dynamics, scale 1
+/// adapts links, scale 2 snapshots active state, and scale 3 audits invariants.
+/// Memory writes are staged so a failed snapshot leaves the original unchanged.
+pub fn advance_universe_cycle(
+    clock: &mut MultiScaleClock,
+    universe: &mut ParticleUniverse,
+    core: &NumericCore,
+    memory: Option<&mut UniverseMemory>,
+    delta_time: f64,
+    policy: SelfOrganizationPolicy,
+) -> Result<UniverseCycleReport, UniverseCycleError> {
+    let pulse = clock.advance()?;
+    let simulated = pulse.due[0];
+    if simulated { universe.step(delta_time)?; }
+
+    let organization = if pulse.due[1] {
+        Some(self_organize(universe, core, policy)?)
+    } else { None };
+
+    let mut snapshots_recorded = 0;
+    if pulse.due[2] {
+        if let Some(memory) = memory {
+            let mut staged = memory.clone();
+            snapshots_recorded = staged.remember_active(universe)?;
+            *memory = staged;
+        }
+    }
+    let integrity = if pulse.due[3] { Some(audit_universe(universe)) } else { None };
+    Ok(UniverseCycleReport { pulse, simulated, organization, snapshots_recorded, integrity })
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OrganizationError {
     InvalidPolicy,
@@ -267,4 +324,39 @@ mod tests {
         assert_eq!(report.active_particles, 2);
         assert_eq!(report.connections, 1);
     }
+    #[test]
+    fn scheduled_cycle_runs_dynamics_organization_memory_and_audit() {
+        let core = NumericCore::new(88);
+        let mut universe = ParticleUniverse::new(core);
+        universe.activate(1).unwrap();
+        universe.activate(2).unwrap();
+        let mut memory = UniverseMemory::new(32).unwrap();
+        let mut clock = MultiScaleClock::new([1, 2, 4, 8]).unwrap();
+        let policy = SelfOrganizationPolicy::new(0.05, 0.01, 0.0, false, 0.1).unwrap();
+        for tick in 1..=8 {
+            let report = advance_universe_cycle(
+                &mut clock, &mut universe, &core, Some(&mut memory), 0.01, policy,
+            ).unwrap();
+            assert_eq!(report.pulse.tick, tick);
+            if tick == 1 { assert!(report.simulated); }
+            if tick == 2 { assert!(report.organization.is_some()); }
+            if tick == 4 { assert_eq!(report.snapshots_recorded, 2); }
+            if tick == 8 { assert!(report.integrity.unwrap().is_valid()); }
+        }
+        assert_eq!(memory.len(), 4);
+    }
+
+    #[test]
+    fn weak_links_are_pruned_deterministically() {
+        let core = NumericCore::new(7);
+        let mut universe = ParticleUniverse::new(core);
+        universe.activate(3).unwrap();
+        universe.activate(4).unwrap();
+        universe.connect(3, 4, 0.001).unwrap();
+        let policy = SelfOrganizationPolicy::new(0.0, 0.0, 0.01, false, 0.0).unwrap();
+        let report = self_organize(&mut universe, &core, policy).unwrap();
+        assert_eq!(report.pruned_connections, 1);
+        assert_eq!(universe.connection_count(), 0);
+    }
+
 }
