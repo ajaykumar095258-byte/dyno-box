@@ -270,11 +270,6 @@ pub fn generate_image_from_prompt(
             1.0,
         );
     }
-    let ground_y = if lake {
-        horizon + height as i32 / 5
-    } else {
-        horizon + height as i32 / 3
-    };
     if lake {
         rect(
             &mut rgb,
@@ -462,6 +457,7 @@ fn put(rgb: &mut [u8], w: u32, h: u32, x: i32, y: i32, c: [u8; 3]) {
         rgb[i..i + 3].copy_from_slice(&c);
     }
 }
+#[allow(clippy::too_many_arguments)]
 fn rect(rgb: &mut [u8], w: u32, h: u32, x: i32, y: i32, rw: i32, rh: i32, c: [u8; 3]) {
     for py in y.max(0)..(y + rh).min(h as i32) {
         for px in x.max(0)..(x + rw).min(w as i32) {
@@ -478,6 +474,7 @@ fn circle(rgb: &mut [u8], w: u32, h: u32, cx: i32, cy: i32, r: i32, c: [u8; 3]) 
         }
     }
 }
+#[allow(clippy::too_many_arguments)]
 fn ellipse(rgb: &mut [u8], w: u32, h: u32, cx: i32, cy: i32, rx: i32, ry: i32, c: [u8; 3]) {
     for y in (cy - ry).max(0)..=(cy + ry).min(h as i32 - 1) {
         for x in (cx - rx).max(0)..=(cx + rx).min(w as i32 - 1) {
