@@ -2,7 +2,7 @@ name: DYNO BOX Numeric Core
 
 on:
   push:
-    branches: [main, phase-01-numeric-core, phase-02-particle-dynamics, part-c-self-organizing-universe, part-d-pattern-learning-universe, part-3-reasoning-v1, part-4-universal-generation-v1, part-4-universal-generation-v2, dyno-image-generation-engine-v1, dyno-part4-video-engine-v1]
+    branches: [main, phase-01-numeric-core, phase-02-particle-dynamics, part-c-self-organizing-universe, part-d-pattern-learning-universe, part-3-reasoning-v1, part-4-universal-generation-v1, part-4-universal-generation-v2, dyno-image-generation-engine-v1, dyno-part4-video-engine-v1, part4-native-visual-field-v1]
   pull_request:
     branches: [main]
 
