@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::{NumericCore, NumericError, MAX_LOGICAL_PARTICLES};
+use crate::{NumericCore, NumericError};
 
 pub const DEFAULT_MAX_ACTIVE_PARTICLES: usize = 100_000;
 pub const MAX_TIME_STEP: f64 = 0.1;
