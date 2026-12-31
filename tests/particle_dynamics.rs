@@ -37,7 +37,10 @@ fn active_capacity_is_enforced() {
     let mut universe = ParticleUniverse::with_config(NumericCore::new(5), config);
     universe.activate(0).unwrap();
     universe.activate(1).unwrap();
-    assert_eq!(universe.activate(2), Err(ParticleError::ActiveCapacityReached));
+    assert_eq!(
+        universe.activate(2),
+        Err(ParticleError::ActiveCapacityReached)
+    );
 }
 
 #[test]
