@@ -3,7 +3,10 @@
 //! Builds images from seeded multi-scale numeric fields and a material/light
 //! response. No external models, APIs, raster assets, or hand-drawn shape lists.
 //! This is a native procedural renderer, not a learned semantic image model.
-use crate::{FieldConfig, GeneratedImage, NumericField, MAX_IMAGE_EDGE, MAX_IMAGE_PIXELS};
+use crate::{
+    finish_image, FieldConfig, GeneratedImage, ImageQuality, NumericField, MAX_IMAGE_EDGE,
+    MAX_IMAGE_PIXELS,
+};
 
 pub const MAX_NATIVE_PROMPT_BYTES: usize = 4096;
 
@@ -148,8 +151,14 @@ pub fn render_native_image(
         }
     }
 
+    let mut image = GeneratedImage { width, height, rgb };
+    finish_image(
+        &mut image,
+        ImageQuality { seed: prompt_seed, ..ImageQuality::default() },
+    ).map_err(|_| NativeImageError::Field)?;
+
     Ok(NativeImageReport {
-        image: GeneratedImage { width, height, rgb },
+        image,
         prompt_seed,
         field_samples: pixels as u64 * 4,
         renderer: "DYNO-NATIVE-MULTIFIELD-PBR",
