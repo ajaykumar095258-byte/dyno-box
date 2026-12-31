@@ -100,10 +100,18 @@ pub fn render_native_image(
             let u = x as f64 / (width - 1).max(1) as f64;
             let v = y as f64 / (height - 1).max(1) as f64;
             let point = [u, v, 0.37 + 0.13 * (u * 3.1 + v * 2.7).sin()];
-            let a = fields[0].sample(point).map_err(|_| NativeImageError::Field)?;
-            let b = fields[1].sample(point).map_err(|_| NativeImageError::Field)?;
-            let c = fields[2].sample(point).map_err(|_| NativeImageError::Field)?;
-            let d = fields[3].sample(point).map_err(|_| NativeImageError::Field)?;
+            let a = fields[0]
+                .sample(point)
+                .map_err(|_| NativeImageError::Field)?;
+            let b = fields[1]
+                .sample(point)
+                .map_err(|_| NativeImageError::Field)?;
+            let c = fields[2]
+                .sample(point)
+                .map_err(|_| NativeImageError::Field)?;
+            let d = fields[3]
+                .sample(point)
+                .map_err(|_| NativeImageError::Field)?;
 
             let warped =
                 (a.potential * 0.55 + b.potential * 0.30 + c.potential * 0.15).clamp(-1.0, 1.0);
@@ -114,18 +122,18 @@ pub fn render_native_image(
             let radial = (nx * nx + ny * ny).sqrt();
             let horizon = (0.52 + a.potential * 0.13 + b.potential * 0.035).clamp(0.25, 0.78);
             let atmosphere = (1.0 - (v - horizon).abs() * 1.35).clamp(0.0, 1.0);
-            let contour = (ridge * 0.52
-                + detail * 0.22
-                + atmosphere * 0.18
-                + (1.0 - radial.min(1.0)) * 0.08)
-                .clamp(0.0, 1.0);
+            let contour =
+                (ridge * 0.52 + detail * 0.22 + atmosphere * 0.18 + (1.0 - radial.min(1.0)) * 0.08)
+                    .clamp(0.0, 1.0);
             let normal = [a.gradient[0], a.gradient[1], 0.35 + c.gradient[2].abs()];
             let diffuse = (0.42
                 + (normal[0] * light[0] + normal[1] * light[1] + normal[2] * light[2]).abs()
                     * 0.22)
                 .clamp(0.0, 1.0);
-            let specular =
-                (1.0 - (b.potential - 0.28).abs() * 2.4).clamp(0.0, 1.0).powf(7.0) * 0.18;
+            let specular = (1.0 - (b.potential - 0.28).abs() * 2.4)
+                .clamp(0.0, 1.0)
+                .powf(7.0)
+                * 0.18;
 
             let mut color = [0u8; 3];
             for channel in 0..3 {
