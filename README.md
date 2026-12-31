@@ -83,3 +83,51 @@ The 100-trillion logical address space is still virtual. Only active particles c
 - Stores only a seed and a compact configuration; no dense field volume or external assets are required.
 - Repeated samples with the same seed/configuration/position are reproducible.
 - Default configuration: 4 octaves, base frequency 4, persistence 0.5, strength 1.0.
+
+
+# Part B — Living Numerical Universe (Phases 06–10)
+
+## Phase 06 — 26-Neighbour Relationship Network
+- The sparse relationship graph supports up to 26 lattice-neighbour links per active particle.
+- Lattice-neighbour enumeration covers the 3×3×3 cube, excludes the centre and clips at universe boundaries.
+- Active-neighbour connection adds weighted links only between already-active neighbours; it never silently allocates extra particles.
+- Existing manual links, bounded weights, deterministic coupled updates and automatic cleanup on deactivation remain supported.
+
+## Phase 07 — Multi-channel Numerical Fields
+- Four independently seeded, deterministic field channels can be sampled at one position.
+- Each channel returns a bounded scalar potential and a finite 3D gradient.
+- Channels are reconstructed on demand; no dense volume or external assets are stored.
+
+## Phase 08 — Adaptive Activation
+- Candidate addresses are sampled against the numerical field.
+- A validated potential threshold and per-call activation budget control materialization.
+- Reports examined, activated, below-threshold, already-active and capacity-skipped candidates.
+- Activation is deterministic for fixed seeds, candidates, policy and current universe state.
+
+## Phase 09 — Sparse Universe Memory
+- Bounded history stores validated particle snapshots only when explicitly recorded.
+- Global oldest-first eviction enforces the configured record limit.
+- Latest state/history lookup, forgetting, and restoration into the active universe are supported.
+- Archive format preserves identity, state, age and typed numeric properties.
+
+## Phase 10 — Compact Archive Compression
+- Adds a dependency-free PackBits-style run/literal codec.
+- Compressed memory archives round-trip all supported particle properties.
+- Decoder enforces output limits and rejects malformed, truncated, unsupported-version and trailing data.
+- Disk save/load is supported with a 500 MiB archive cap, metadata checked before reading, and flush-to-disk on save.
+- Memory record capacity is capped at 1,000,000 records; configured bounds prevent unbounded retention.
+- Storage remains sparse and bounded by configured memory records; the 500 MB whole-application target still requires a separate measured release-size audit.
+
+Part B automated validation includes Rust formatting, Clippy, unit/integration tests, and an optimized release build in GitHub Actions.
+
+### Part B performance benchmark
+
+Run the deterministic CPU benchmark with:
+
+```bash
+cargo bench --bench part_b
+```
+
+It reports adaptive activation throughput, snapshot recording time, compressed archive size, compression time, and decompression time on the current machine.
+
+Part B includes automated tests and a CI-run CPU benchmark for activation, snapshot, and archive performance.

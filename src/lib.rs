@@ -8,12 +8,19 @@ use std::error::Error;
 use std::fmt;
 
 mod field;
+mod living;
 mod particle;
 
 pub use field::{
-    FieldConfig, FieldError, FieldSample, NumericField, MAX_FIELD_FREQUENCY, MAX_FIELD_OCTAVES,
+    FieldConfig, FieldError, FieldSample, MultiFieldSample, NumericField, MAX_FIELD_FREQUENCY,
+    MAX_FIELD_OCTAVES,
 };
 
+pub use living::{
+    adaptive_activate, compress_bytes, connect_active_lattice_neighbours, decompress_bytes,
+    lattice_neighbours, ActivationPolicy, ActivationReport, CompressionError, LivingError,
+    MemorySnapshot, UniverseMemory, MAX_ARCHIVE_BYTES, MAX_MEMORY_PROPERTIES, MAX_MEMORY_RECORDS,
+};
 pub use particle::{
     ParticleError, ParticleIdentity, ParticleProperties, ParticleState, ParticleUniverse,
     ParticleUniverseConfig, DEFAULT_MAX_ACTIVE_PARTICLES, MAX_CONNECTIONS_PER_PARTICLE,
