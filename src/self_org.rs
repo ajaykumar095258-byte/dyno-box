@@ -285,7 +285,7 @@ pub fn advance_universe_cycle(
     // Stage every mutable subsystem so any error leaves the complete cycle unchanged.
     let mut staged_clock = *clock;
     let mut staged_universe = universe.clone();
-    let mut staged_memory = memory.as_ref().map(|store| (***store).clone());
+    let mut staged_memory = memory.as_ref().map(|store| (**store).clone());
 
     let pulse = staged_clock.advance()?;
     let simulated = pulse.due[0];
