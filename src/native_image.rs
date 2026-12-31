@@ -22,7 +22,7 @@ pub struct NativeImageReport {
     pub renderer: &'static str,
 }
 
-/// Renders an unrestricted prompt into a deterministic, high-detail numeric field image.
+impl NativeImageReport {\n    pub fn encode_bmp(&self) -> Result<Vec<u8>, crate::GenerationError> { self.image.encode_bmp() }\n}\n\n/// Renders an unrestricted prompt into a deterministic, high-detail numeric field image.
 /// Prompt text influences field seeds, domain warping, palette and lighting continuously.
 pub fn render_native_image(
     prompt: &str, width: u32, height: u32, seed: u64,
