@@ -60,7 +60,9 @@ pub fn render_native_image(
     }
     let can_supersample = width <= MAX_IMAGE_EDGE / 2
         && height <= MAX_IMAGE_EDGE / 2
-        && pixels.checked_mul(4).map_or(false, |count| count <= MAX_IMAGE_PIXELS);
+        && pixels
+            .checked_mul(4)
+            .map_or(false, |count| count <= MAX_IMAGE_PIXELS);
     if !can_supersample {
         return render_native_image_base(prompt, width, height, seed);
     }
@@ -101,9 +103,8 @@ fn downsample_2x_linear(
                     }
                 }
                 let linear = linear_sum * 0.25;
-                rgb[dst + channel] = (linear.powf(1.0 / 2.2) * 255.0)
-                    .round()
-                    .clamp(0.0, 255.0) as u8;
+                rgb[dst + channel] =
+                    (linear.powf(1.0 / 2.2) * 255.0).round().clamp(0.0, 255.0) as u8;
             }
         }
     }
