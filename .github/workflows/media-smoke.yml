@@ -2,7 +2,9 @@ name: DYNO BOX generated media smoke test
 on:
   push:
     branches: [main]
-  pull_request:\n    branches: [main]\n  workflow_dispatch:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -13,7 +15,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Build DYNO BOX
         run: cargo build --release
-      - name: Generate image with DYNO BOX
+      - name: Generate image with DYNO native field renderer
         run: cargo run --release -- image dyno-output.bmp 512 512 "a glass city beneath violet rain"
       - name: Generate video with DYNO BOX
         run: cargo run --release -- video dyno-video.gif 256 144 12 12 "sunset mountain lake"
