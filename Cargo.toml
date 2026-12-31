@@ -19,3 +19,8 @@ lto = "thin"
 codegen-units = 1
 panic = "abort"
 strip = true
+
+[[bench]]
+name = "part_b"
+path = "benches/part_b.rs"
+harness = false
