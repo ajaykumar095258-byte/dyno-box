@@ -786,12 +786,14 @@ mod tests {
         let core = NumericCore::new(1);
         let field = NumericField::new(1);
         let mut universe = ParticleUniverse::new(core);
-        let invalid = ActivationPolicy { minimum_abs_potential: f64::NAN, max_new_particles: 2 };
+        let invalid = ActivationPolicy {
+            minimum_abs_potential: f64::NAN,
+            max_new_particles: 2,
+        };
         assert!(matches!(
             adaptive_activate(&mut universe, &core, &field, 0..2, invalid),
             Err(LivingError::InvalidPolicy)
         ));
         assert_eq!(universe.active_count(), 0);
     }
-
 }

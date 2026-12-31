@@ -35,8 +35,8 @@ fn main() {
     let compression_time = start.elapsed();
 
     let start = Instant::now();
-    let restored = UniverseMemory::decode_compressed(&archive, 500 * 1024 * 1024)
-        .expect("archive decodes");
+    let restored =
+        UniverseMemory::decode_compressed(&archive, 500 * 1024 * 1024).expect("archive decodes");
     let decompression_time = start.elapsed();
 
     assert_eq!(activation.activated, universe.active_count());
