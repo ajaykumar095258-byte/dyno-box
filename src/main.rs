@@ -62,11 +62,10 @@ fn run_video_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> 
     let frames: usize = args[3].parse()?;
     let fps: u8 = args[4].parse()?;
     let prompt = args[5..].join(" ");
-    let report = generate_video_from_prompt(
-        &NumericField::new(0xD1_0B_0A_01), &prompt, width, height, frames, fps,
-    )?;
+    let report = render_native_video(&prompt, width, height, frames, fps, 0xD1_0B_0A_01)?;
     fs::write(output, report.gif)?;
-    println!("DYNO BOX video generated: {output}");
+    println!("DYNO BOX native video generated: {output}");
+    println!("renderer: {}", report.renderer);
     println!("size: {}x{}; frames: {}; fps: {}; duration: {} ms",
         report.width, report.height, report.frame_count, report.fps, report.duration_ms);
     Ok(())
