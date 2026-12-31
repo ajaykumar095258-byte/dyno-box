@@ -1,11 +1,18 @@
 use dyno_box::{
-    generate_image_from_prompt, generate_video_from_prompt, lattice_capacity, NumericCore,
+    generate_image_from_prompt, generate_video_from_prompt, lattice_capacity, LanguageEngine, NumericCore,
     NumericField, MAX_LOGICAL_PARTICLES, NUMERIC_DIMENSIONS,
 };
 use std::{env, fs, process};
 
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
+    if args.first().is_some_and(|arg| arg == "chat") {
+        if let Err(error) = run_chat_command(&args[1..]) {
+            eprintln!("Chat failed: {error}");
+            process::exit(2);
+        }
+        return;
+    }
     if args.first().is_some_and(|arg| arg == "video") {
         if let Err(error) = run_video_command(&args[1..]) {
             eprintln!("Video generation failed: {error}");
@@ -45,6 +52,22 @@ fn main() {
     println!("generated value: {value:?}");
     println!("deterministic dimensions: {NUMERIC_DIMENSIONS}");
     println!("first 4 coordinates: {:?}", &vector[..4]);
+}
+
+fn run_chat_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
+    let input = args.first().ok_or("usage: dyno-box chat <message> [--fact <question> <answer>]...")?;
+    let mut engine = LanguageEngine::new();
+    let mut index = 1;
+    while index < args.len() {
+        if args[index] != "--fact" || index + 2 >= args.len() {
+            return Err("facts must use --fact <question> <answer>".into());
+        }
+        engine.remember(&args[index + 1], &args[index + 2])?;
+        index += 3;
+    }
+    let response = engine.respond(input)?;
+    println!("{}", response.text);
+    Ok(())
 }
 
 fn run_image_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
