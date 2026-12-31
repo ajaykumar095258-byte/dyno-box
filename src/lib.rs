@@ -11,10 +11,10 @@ mod field;
 pub mod generation;
 pub mod image_engine;
 pub mod language;
-pub mod native_image;
-pub mod native_video;
 mod learning;
 mod living;
+pub mod native_image;
+pub mod native_video;
 mod particle;
 mod pattern;
 pub mod reasoning;
@@ -35,13 +35,15 @@ pub use image_engine::{
     generate_image_from_prompt, ImageGenerationReport, ImagePromptError, ImageScene, ImageStyle,
     MAX_IMAGE_PROMPT_BYTES,
 };
-pub use native_image::{render_native_image, NativeImageError, NativeImageReport, MAX_NATIVE_PROMPT_BYTES};
-pub use native_video::{render_native_video, NativeVideoReport};
 pub use language::{
     Language, LanguageEngine, LanguageError, LanguageResponse, ResponseKind,
     MAX_LANGUAGE_ANSWER_BYTES, MAX_LANGUAGE_FACTS, MAX_LANGUAGE_INPUT_BYTES,
     MAX_LANGUAGE_KEY_BYTES,
 };
+pub use native_image::{
+    render_native_image, NativeImageError, NativeImageReport, MAX_NATIVE_PROMPT_BYTES,
+};
+pub use native_video::{render_native_video, NativeVideoReport};
 pub use video_engine::{generate_video_from_prompt, VideoGenerationError, VideoGenerationReport};
 
 pub use learning::{
