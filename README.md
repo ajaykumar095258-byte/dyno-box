@@ -195,3 +195,15 @@ Part C remains a numerical simulation and self-organizing graph system. It is no
 - Ranking is deterministic and does not change particle state or connections.
 
 Part D adds an original numerical pattern-learning primitive, not general intelligence, natural-language understanding, or media generation. It learns clusters of observed numerical states; it does not infer arbitrary concepts or guarantee semantic correctness.
+
+
+## Roadmap-aligned Part 3 — Mathematical Intelligence
+
+The numerical universe now also includes a bounded reasoning primitive in `src/reasoning.rs`:
+- deterministic forward-chaining over validated numerical facts and rules;
+- explicit comparisons, derived conclusions and a trace of the rules that fired;
+- staged inference: conflicting conclusions or capacity/iteration failures do not partially commit derived facts;
+- bounded arithmetic expression evaluation with operator precedence, unary signs and parentheses;
+- finite-value, input-length, key-size, rule-count, premise-count and inference-round limits.
+
+This is a symbolic/numerical reasoning foundation, not a trained language model and not human-level general intelligence. It reasons over facts and rules supplied to it; it does not independently know arbitrary real-world facts.
