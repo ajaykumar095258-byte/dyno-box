@@ -36,7 +36,7 @@ fn empty_batches_and_invalid_configs_are_rejected() {
     assert!(LearningConfig::new(0, 1, 0.01).is_err());
     assert!(LearningConfig::new(1, 1, f64::NAN).is_err());
 }
-fn model_empty_batch() -> Result<dynouser::TrainingReport, LearningError> {
+fn model_empty_batch() -> Result<dyno_box::TrainingReport, LearningError> {
     let mut model = LearningCore::new(1, LearningConfig::new(1, 1, 0.01)?).unwrap();
     model.train_batch(&[])
 }
