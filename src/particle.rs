@@ -200,3 +200,4 @@ impl ParticleUniverse {
         self.active = next;
         Ok(())
     }
+}
