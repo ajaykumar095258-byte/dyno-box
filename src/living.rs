@@ -4,6 +4,97 @@ use crate::{FieldError, NumericCore, NumericField, ParticleError, ParticleState,
 use std::collections::{BTreeMap, VecDeque};
 
 pub const MAX_MEMORY_PROPERTIES: usize = crate::MAX_PARTICLE_PROPERTIES;
+
+/// Returns all valid 26-neighbour lattice addresses (fewer at boundaries).
+pub fn lattice_neighbours(core: &NumericCore, address: u64) -> Result<Vec<u64>, LivingError> {
+    let center = core.address_to_coordinate(address)?;
+    let mut neighbours = Vec::with_capacity(26);
+    for dz in -1_i64..=1 {
+        for dy in -1_i64..=1 {
+            for dx in -1_i64..=1 {
+                if dx == 0 && dy == 0 && dz == 0 { continue; }
+                let x = center.x as i64 + dx;
+                let y = center.y as i64 + dy;
+                let z = center.z as i64 + dz;
+                if x < 0 || y < 0 || z < 0
+                    || x >= crate::LATTICE_SIDE as i64
+                    || y >= crate::LATTICE_SIDE as i64
+                    || z >= crate::LATTICE_SIDE as i64
+                { continue; }
+                if let Ok(next) = core.coordinate_to_address(crate::LatticeCoordinate {
+                    x: x as u32, y: y as u32, z: z as u32,
+                }) {
+                    neighbours.push(next);
+                }
+            }
+        }
+    }
+    Ok(neighbours)
+
+    #[test]
+    fn lattice_neighbourhood_has_26_interior_and_7_corner_neighbours() {
+        let core = NumericCore::new(3);
+        let center = core.coordinate_to_address(crate::LatticeCoordinate { x: 10, y: 10, z: 10 }).unwrap();
+        let corner = 0;
+        assert_eq!(lattice_neighbours(&core, center).unwrap().len(), 26);
+        assert_eq!(lattice_neighbours(&core, corner).unwrap().len(), 7);
+    }
+    #[test]
+    fn active_neighbour_links_are_created_without_activating_new_particles() {
+        let core = NumericCore::new(3);
+        let center = core.coordinate_to_address(crate::LatticeCoordinate { x: 10, y: 10, z: 10 }).unwrap();
+        let neighbours = lattice_neighbours(&core, center).unwrap();
+        let mut universe = ParticleUniverse::new(core);
+        universe.activate(center).unwrap();
+        for address in neighbours.iter().take(5) { universe.activate(*address).unwrap(); }
+        assert_eq!(connect_active_lattice_neighbours(&mut universe, &core, center, 0.25).unwrap(), 5);
+        assert_eq!(universe.connections(center).len(), 5);
+        assert_eq!(universe.active_count(), 6);
+    }
+    #[test]
+    fn archive_round_trip_handles_multiple_addresses_out_of_address_order() {
+        let mut universe = ParticleUniverse::new(NumericCore::new(8));
+        universe.activate(900).unwrap();
+        universe.activate(2).unwrap();
+        let mut memory = UniverseMemory::new(10).unwrap();
+        memory.remember(universe.get(900).unwrap()).unwrap();
+        memory.remember(universe.get(2).unwrap()).unwrap();
+        memory.remember(universe.get(900).unwrap()).unwrap();
+        let packed = memory.encode_compressed().unwrap();
+        let restored = UniverseMemory::decode_compressed(&packed, 100_000).unwrap();
+        assert_eq!(restored.history(900).count(), 2);
+        assert_eq!(restored.history(2).count(), 1);
+    }
+    #[test]
+    fn compression_handles_literal_blocks_over_128_bytes() {
+        let data: Vec<u8> = (0..=255).cycle().take(700).collect();
+        let packed = compress_bytes(&data);
+        assert_eq!(decompress_bytes(&packed, 1000).unwrap(), data);
+    }
+
+}
+
+/// Connects the target to already-active lattice neighbours only.
+pub fn connect_active_lattice_neighbours(
+    universe: &mut ParticleUniverse,
+    core: &NumericCore,
+    address: u64,
+    weight: f64,
+) -> Result<usize, LivingError> {
+    if universe.get(address).is_none() { return Err(LivingError::Particle(ParticleError::NotActive)); }
+    let existing: std::collections::BTreeSet<u64> =
+        universe.connections(address).into_iter().map(|(other, _)| other).collect();
+    let neighbours = lattice_neighbours(core, address)?;
+    let mut connected = 0;
+    for neighbour in neighbours {
+        if universe.get(neighbour).is_some() && !existing.contains(&neighbour) {
+            universe.connect(address, neighbour, weight)?;
+            connected += 1;
+        }
+    }
+    Ok(connected)
+}
+
 const ARCHIVE_MAGIC: &[u8; 4] = b"DYB1";
 const ARCHIVE_VERSION: u16 = 1;
 
@@ -148,8 +239,9 @@ impl UniverseMemory {
         put_u64(&mut out, self.next_sequence);
         put_u64(&mut out, self.max_records as u64);
         put_u64(&mut out, self.record_count as u64);
-        for items in self.records.values() {
-            for snapshot in items {
+        let mut ordered: Vec<&MemorySnapshot> = self.records.values().flat_map(|items| items.iter()).collect();
+        ordered.sort_by_key(|snapshot| snapshot.sequence);
+        for snapshot in ordered {
                 put_u64(&mut out, snapshot.sequence);
                 let state = &snapshot.state;
                 put_u64(&mut out, state.identity.address);
@@ -167,7 +259,6 @@ impl UniverseMemory {
                     out.extend_from_slice(key.as_bytes());
                     encode_numeric(&mut out, value);
                 }
-            }
         }
         Ok(out)
     }
@@ -253,7 +344,7 @@ pub fn compress_bytes(input: &[u8]) -> Vec<u8> {
                 let mut next_run = 1;
                 while index + next_run < input.len() && input[index + next_run] == input[index] && next_run < 128 { next_run += 1; }
                 if next_run >= 4 { break; }
-                index += next_run;
+                index += 1;
             }
             let len = index - start;
             out.push((len - 1) as u8);
