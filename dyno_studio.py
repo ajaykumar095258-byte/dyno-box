@@ -35,15 +35,10 @@ class EngineError(RuntimeError):
 
 
 def run_engine(*args, release=False):
-    debug_binary = ROOT / "target" / "debug" / "dyno-box"
-    release_binary = ROOT / "target" / "release" / "dyno-box"
-    binary = release_binary if release and release_binary.is_file() else debug_binary
-    if binary.is_file():
-        command = [str(binary), *args]
-    elif args[0] in ("image", "video"):
-        command = ["cargo", "run", "--quiet", "--release", "--", *args]
-    else:
-        command = ["cargo", "run", "--quiet", "--bin", "dyno-box", "--", *args]
+    command = ["cargo", "run", "--quiet"]
+    if release:
+        command.append("--release")
+    command.extend(("--bin", "dyno-box", "--", *args))
 
     try:
         result = subprocess.run(
@@ -51,7 +46,7 @@ def run_engine(*args, release=False):
             cwd=ROOT,
             capture_output=True,
             text=True,
-            timeout=240 if args[0] in ("image", "video") else 30,
+            timeout=240 if release else 120,
             check=False,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
