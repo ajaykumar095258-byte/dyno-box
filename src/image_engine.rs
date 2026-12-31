@@ -56,7 +56,7 @@ pub fn generate_image_from_prompt(
     if prompt.trim().is_empty() { return Err(ImagePromptError::EmptyPrompt); }
     if prompt.len() > MAX_IMAGE_PROMPT_BYTES { return Err(ImagePromptError::PromptTooLong); }
     if width == 0 || height == 0 || width > MAX_IMAGE_EDGE || height > MAX_IMAGE_EDGE
-        || (width as usize).checked_mul(height as usize).is_none_or(|n| n > MAX_IMAGE_PIXELS) {
+        || (width as usize).checked_mul(height as usize).map_or(true, |n| n > MAX_IMAGE_PIXELS) {
         return Err(ImagePromptError::InvalidDimensions);
     }
     let p = prompt.to_lowercase();
@@ -141,12 +141,12 @@ pub fn generate_image_from_prompt(
         }
     }
     if house {
-        let hx = (width as i32 * 0.36) as i32;
-        let hy = (height as i32 * 0.55) as i32;
+        let hx = (width as f64 * 0.36) as i32;
+        let hy = (height as f64 * 0.55) as i32;
         let hw = (width as i32 / 4).max(16);
         let hh = (height as i32 / 4).max(16);
         rect(&mut rgb, width, height, hx, hy, hw, hh, [224, 190, 143]);
-        triangle(&mut rgb, width, height, [hx - 8, hy + 2], [hx + hw / 2, hy - hh / 2], [hx + hw + 8, hy + 2], [117, 65, 65]);
+        triangle(&mut rgb, width, height, (hx - 8, hy + 2), (hx + hw / 2, hy - hh / 2), (hx + hw + 8, hy + 2), [117, 65, 65]);
         rect(&mut rgb, width, height, hx + hw / 2 - hw / 10, hy + hh / 2, (hw / 5).max(3), hh / 2, [70, 83, 108]);
         rect(&mut rgb, width, height, hx + hw / 8, hy + hh / 4, (hw / 5).max(3), (hh / 4).max(3), [139, 205, 225]);
         rect(&mut rgb, width, height, hx + hw * 3 / 4, hy + hh / 4, (hw / 5).max(3), (hh / 4).max(3), [139, 205, 225]);
