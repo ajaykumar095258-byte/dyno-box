@@ -37,8 +37,6 @@ fn main() {
     println!("first 4 coordinates: {:?}", &vector[..4]);
 }
 
-}
-
 fn run_image_command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     if args.len() < 4 {
         return Err("usage: dyno-box image <output.bmp> <width> <height> <prompt...>".into());
