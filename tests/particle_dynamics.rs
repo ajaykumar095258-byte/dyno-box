@@ -14,10 +14,7 @@ fn activation_materializes_only_requested_logical_particles() {
 fn activation_and_motion_are_deterministic() {
     let mut a = ParticleUniverse::new(NumericCore::new(123));
     let mut b = ParticleUniverse::new(NumericCore::new(123));
-    assert_eq!(
-        *a.activate(7654321).unwrap(),
-        *b.activate(7654321).unwrap()
-    );
+    assert_eq!(*a.activate(7654321).unwrap(), *b.activate(7654321).unwrap());
     for _ in 0..50 {
         a.step(0.025).unwrap();
         b.step(0.025).unwrap();
@@ -72,10 +69,18 @@ fn long_run_state_remains_valid() {
 }
 #[test]
 fn identity_is_stable_and_seed_sensitive() {
-    let a = ParticleUniverse::new(NumericCore::new(77)).identity(1234).unwrap();
-    let b = ParticleUniverse::new(NumericCore::new(77)).identity(1234).unwrap();
-    let c = ParticleUniverse::new(NumericCore::new(78)).identity(1234).unwrap();
-    let d = ParticleUniverse::new(NumericCore::new(77)).identity(1235).unwrap();
+    let a = ParticleUniverse::new(NumericCore::new(77))
+        .identity(1234)
+        .unwrap();
+    let b = ParticleUniverse::new(NumericCore::new(77))
+        .identity(1234)
+        .unwrap();
+    let c = ParticleUniverse::new(NumericCore::new(78))
+        .identity(1234)
+        .unwrap();
+    let d = ParticleUniverse::new(NumericCore::new(77))
+        .identity(1235)
+        .unwrap();
     assert_eq!(a, b);
     assert_ne!(a, c);
     assert_ne!(a, d);
