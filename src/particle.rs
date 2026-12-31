@@ -187,8 +187,7 @@ impl ParticleUniverse {
             let mut speed_squared = 0.0;
             for axis in 0..3 {
                 let acceleration = field[axis] * 0.02;
-                state.velocity[axis] =
-                    (state.velocity[axis] + acceleration * delta_time) * DAMPING;
+                state.velocity[axis] = (state.velocity[axis] + acceleration * delta_time) * DAMPING;
                 state.position[axis] =
                     (state.position[axis] + state.velocity[axis] * delta_time).rem_euclid(1.0);
                 speed_squared += state.velocity[axis] * state.velocity[axis];
