@@ -8,9 +8,11 @@ use std::error::Error;
 use std::fmt;
 
 mod field;
+mod learning;
 mod living;
 mod particle;
 mod pattern;
+pub mod reasoning;
 mod self_org;
 
 pub use field::{
@@ -18,6 +20,10 @@ pub use field::{
     MAX_FIELD_OCTAVES,
 };
 
+pub use learning::{
+    LearningConfig, LearningCore, LearningError, TrainingReport, TrainingSample,
+    MAX_LEARNING_PARAMETERS, MAX_TRAINING_BATCH,
+};
 pub use living::{
     adaptive_activate, compress_bytes, connect_active_lattice_neighbours, decompress_bytes,
     lattice_neighbours, ActivationPolicy, ActivationReport, CompressionError, LivingError,
@@ -33,6 +39,11 @@ pub use pattern::{
     PatternCandidate, PatternDescriptor, PatternError, PatternLearningPolicy,
     PatternLearningReport, PatternMatch, PatternMemory, PatternPrototype, MAX_PATTERN_BATCH,
     MAX_PATTERN_CAPACITY, MAX_PATTERN_QUERY_RESULTS, PATTERN_FEATURES,
+};
+pub use reasoning::{
+    evaluate_expression, Comparison, Conclusion, InferenceRule, InferenceStep, Premise, Reasoner,
+    ReasoningError, ReasoningReport, MAX_EXPRESSION_BYTES, MAX_REASONING_FACTS,
+    MAX_REASONING_KEY_BYTES, MAX_REASONING_PREMISES, MAX_REASONING_ROUNDS, MAX_REASONING_RULES,
 };
 pub use self_org::{
     advance_universe_cycle, audit_universe, repair_dangling_connections, self_organize, ClockPulse,
