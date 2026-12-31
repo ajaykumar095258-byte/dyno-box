@@ -17,8 +17,9 @@ pub use field::{
 };
 
 pub use living::{
-    adaptive_activate, compress_bytes, decompress_bytes, ActivationPolicy, ActivationReport,
-    CompressionError, LivingError, MemorySnapshot, UniverseMemory,
+    adaptive_activate, compress_bytes, connect_active_lattice_neighbours, decompress_bytes,
+    lattice_neighbours, ActivationPolicy, ActivationReport, CompressionError, LivingError,
+    MemorySnapshot, UniverseMemory,
 };
 pub use particle::{
     ParticleError, ParticleIdentity, ParticleProperties, ParticleState, ParticleUniverse,
