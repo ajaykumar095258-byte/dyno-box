@@ -6,7 +6,7 @@ use std::time::Instant;
 
 fn main() {
     let core = NumericCore::new(0xD1_70_B0);
-    let field = NumericField::new(0xF1_E1_D);
+    let field = NumericField::new(0x000F_1E1D);
     let mut universe = ParticleUniverse::with_config(
         core,
         ParticleUniverseConfig::new(20_000).expect("valid capacity"),
