@@ -191,6 +191,7 @@ Part C remains a numerical simulation and self-organizing graph system. It is no
 
 ## Phase 20 — Pattern-guided active-state ranking
 - Active particles can be ranked against a learned prototype using the same descriptor and similarity metric.
+- Learning and ranking each examine at most 4,096 active particles per request; ranking output is capped at 1,024 results.
 - Ranking is deterministic and does not change particle state or connections.
 
 Part D adds an original numerical pattern-learning primitive, not general intelligence, natural-language understanding, or media generation. It learns clusters of observed numerical states; it does not infer arbitrary concepts or guarantee semantic correctness.
