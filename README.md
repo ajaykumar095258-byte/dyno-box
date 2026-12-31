@@ -207,3 +207,15 @@ The numerical universe now also includes a bounded reasoning primitive in `src/r
 - finite-value, input-length, key-size, rule-count, premise-count and inference-round limits.
 
 This is a symbolic/numerical reasoning foundation, not a trained language model and not human-level general intelligence. It reasons over facts and rules supplied to it; it does not independently know arbitrary real-world facts.
+
+
+### Original Learning Core
+
+Part 3 also includes a small CPU-only trainable dense linear layer:
+- deterministic initialization from a numeric seed;
+- mini-batch mean-squared-error gradients;
+- Adam parameter optimization with per-parameter first/second moments and bias correction;
+- validated training data, finite-value checks, and bounded parameter/batch sizes;
+- atomic parameter/optimizer-state updates when a batch succeeds.
+
+This is a foundational trainable numerical component, not a deep language model or a trained media generator. The layer is linear; richer architectures and domain training require further implementation and evaluation.
