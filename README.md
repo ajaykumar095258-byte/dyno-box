@@ -232,3 +232,10 @@ The repository includes offline procedural output primitives driven by the origi
 - **Language:** bounded English/Hindi greetings, arithmetic requests and exact stored-fact retrieval.
 
 These are real, testable procedural generators and a small bilingual command/fact layer, not semantic prompt-to-media systems or open-domain language intelligence. They do not yet provide realistic learned visual styles, speech/music composition, MP4 encoding, rigged 3D assets, complete app source generation, or broad world knowledge. Those capabilities must not be labelled complete until implemented and evaluated.
+
+
+## DYNO Image Generation Engine — prompt-guided procedural v1
+
+The new `image_engine` accepts a bounded English/Hindi prompt and creates a composed raster scene using DYNO's own numerical field, deterministic prompt hashing, scene grammar and raster primitives. Supported scene concepts currently include sunset/sunrise, night/moon/stars, mountains, lake/river/sea, forest/trees and house; simple, natural and dreamlike palette directions are recognized. The output is an RGB image and can be exported as BMP.
+
+This is a working offline procedural text-to-scene generator, not a trained diffusion or transformer model. It does not yet understand arbitrary objects, photorealism, complex relationships, typography, user reference images, inpainting or unrestricted prompts. Unsupported prompts return a typed error instead of silently fabricating a result.
