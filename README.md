@@ -164,3 +164,34 @@ Part B includes automated tests and a CI-run CPU benchmark for activation, snaps
 - Snapshot writes are staged so a failed memory operation does not partially modify the existing memory store.
 
 Part C remains a numerical simulation and self-organizing graph system. It is not a trained general intelligence or a media-generation engine. The logical 100-trillion address space remains virtual; active particle counts and graph degree are bounded by configuration.
+
+
+# Part D — Numerical Pattern Discovery (Phases 16–20)
+
+## Phase 16 — Multi-signal descriptor extraction
+- Builds a reproducible 16-value descriptor from an active particle, its local graph neighbourhood, and four on-demand numerical field channels.
+- Features are normalized and checked for finite values before they enter learning or archives.
+- Descriptor extraction does not allocate inactive particles or retain dense field data.
+
+## Phase 17 — Online prototype learning
+- Observations update the nearest prototype using a bounded exponential moving average.
+- A new prototype is created when the nearest match is outside the configured RMS-distance threshold.
+- IDs, observation counts, ticks, and capacity are checked; oldest prototypes are evicted deterministically when capacity is full.
+- Bulk learning is staged and commits only when the complete batch succeeds.
+
+## Phase 18 — Similarity retrieval
+- Queries use normalized RMS distance and deterministic ID tie-breaking.
+- Results include distance, bounded similarity, observation count, and last-seen tick.
+- Result limits are validated and bounded.
+
+## Phase 19 — Prototype consolidation and forgetting
+- Near-duplicate prototypes can be merged with observation-weighted feature means.
+- Stale prototypes can be forgotten using the internal logical tick.
+- Archive export/import is versioned, bounded, checksummed, and rejects malformed or corrupted data.
+
+## Phase 20 — Pattern-guided active-state ranking
+- Active particles can be ranked against a learned prototype using the same descriptor and similarity metric.
+- Learning and ranking each examine at most 4,096 active particles per request; ranking output is capped at 1,024 results.
+- Ranking is deterministic and does not change particle state or connections.
+
+Part D adds an original numerical pattern-learning primitive, not general intelligence, natural-language understanding, or media generation. It learns clusters of observed numerical states; it does not infer arbitrary concepts or guarantee semantic correctness.

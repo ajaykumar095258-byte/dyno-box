@@ -10,6 +10,7 @@ use std::fmt;
 mod field;
 mod living;
 mod particle;
+mod pattern;
 mod self_org;
 
 pub use field::{
@@ -26,6 +27,12 @@ pub use particle::{
     ParticleError, ParticleIdentity, ParticleProperties, ParticleState, ParticleUniverse,
     ParticleUniverseConfig, DEFAULT_MAX_ACTIVE_PARTICLES, MAX_CONNECTIONS_PER_PARTICLE,
     MAX_PARTICLE_PROPERTIES, MAX_PROPERTY_KEY_BYTES, MAX_TIME_STEP,
+};
+pub use pattern::{
+    describe_particle, learn_active_patterns, rank_active_by_pattern, ConsolidationReport,
+    PatternCandidate, PatternDescriptor, PatternError, PatternLearningPolicy,
+    PatternLearningReport, PatternMatch, PatternMemory, PatternPrototype, MAX_PATTERN_BATCH,
+    MAX_PATTERN_CAPACITY, MAX_PATTERN_QUERY_RESULTS, PATTERN_FEATURES,
 };
 pub use self_org::{
     advance_universe_cycle, audit_universe, repair_dangling_connections, self_organize, ClockPulse,
