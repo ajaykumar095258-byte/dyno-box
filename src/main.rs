@@ -1,5 +1,5 @@
 use dyno_box::{
-    generate_video_from_prompt, render_native_image, lattice_capacity, NumericCore, NumericField,
+    render_native_image, render_native_video, lattice_capacity, NumericCore,
     MAX_LOGICAL_PARTICLES, NUMERIC_DIMENSIONS,
 };
 use std::{env, fs, process};
