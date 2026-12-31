@@ -99,7 +99,10 @@ impl std::fmt::Display for ParticleError {
             Self::NotActive => write!(f, "particle is not active"),
             Self::ActiveCapacityReached => write!(f, "active particle capacity reached"),
             Self::AgeOverflow => write!(f, "particle age counter overflow"),
-            Self::InvalidPropertyKey => write!(f, "property key must be 1-32 lowercase ASCII characters, digits, '.', '_' or '-'"),
+            Self::InvalidPropertyKey => write!(
+                f,
+                "property key must be 1-32 lowercase ASCII characters, digits, '.', '_' or '-'"
+            ),
             Self::PropertyCapacityReached => write!(f, "particle property capacity reached"),
         }
     }
